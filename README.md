@@ -31,7 +31,14 @@ Intrusion detectors score near 100% on lab datasets, but a security team can onl
 
 ```
 paper/            LaTeX source, compiled PDF, figures
-notebooks/        EDA_NetFlow_v2.ipynb: exploratory data analysis of the three datasets
+notebook/         AB_experiments_notebook.ipynb: all experiments (splits, RF/IF training, alert-budget
+                  and cost analyses, bootstrap CIs, diagnostics, exploratory checks)
+  pipeline/         training and threshold code used by the notebook
+  src/              p1–p5.py, the notebook's source parts (build.py rebuilds the .ipynb)
+  results/          every number in the paper as CSV/JSON (index in results/README.md)
+  figures/          notebook figures
+  reference/        split hashes, score fingerprints and stored metrics the notebook checks itself against
+eda/              EDA_NetFlow_v2.ipynb: exploratory data analysis of the three datasets
 src/              make_clean.py (cleaning), eda_prep_clean.py (EDA prep), RELOAD.md (loading cleaned parquet)
 figure_scripts/   scripts + result CSVs that regenerate every paper figure (see its README)
 ```
@@ -39,11 +46,11 @@ figure_scripts/   scripts + result CSVs that regenerate every paper figure (see 
 ## Reproducing
 
 1. Download the three NetFlow v2 datasets from the [University of Queensland NIDS datasets page](https://staff.itee.uq.edu.au/marius/NIDS_datasets/). They are not included here because of their size and licence.
-2. Convert them to parquet and run `src/make_clean.py` to produce the cleaned data.
-3. Open `notebooks/EDA_NetFlow_v2.ipynb` for the exploratory analysis.
-4. `python figure_scripts/make_results_figs.py` (and the other scripts) regenerate the figures. They need `numpy scipy pandas matplotlib`.
+2. Convert them to parquet and run `src/make_clean.py`. Put the 21 cleaned `*__clean_part-*.parquet` files in `data_clean/` at the repo root.
+3. `pip install -r notebook/requirements.txt` (pinned versions), then open `notebook/AB_experiments_notebook.ipynb` and Run All. A full retrain of all models (5 seeds × 3 datasets) takes about 2.5 hours on 4 cores and is resumable. The notebook checks splits, scores and bootstrap results against `notebook/reference/`. See [`notebook/README.md`](notebook/README.md).
+4. `eda/EDA_NetFlow_v2.ipynb` has the exploratory analysis. The `figure_scripts/` scripts regenerate the paper figures.
 
-Environment used: Python 3.11–3.13, scikit-learn 1.9.1, NumPy 2.5.3, pandas 3.0.5, SciPy 1.18.1, PyArrow 26.0.1.
+Environment used: Python 3.11–3.13, scikit-learn 1.9.1, NumPy 2.5.3, pandas 3.0.5, SciPy 1.18.1, Numba 0.68.1, PyArrow 26.0.1.
 
 ## AI use
 

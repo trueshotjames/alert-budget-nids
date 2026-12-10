@@ -1,0 +1,170 @@
+{
+ "steps_applied": [
+  "drop IPV4_SRC_ADDR, IPV4_DST_ADDR, L4_SRC_PORT, L4_DST_PORT, MIN_TTL, MAX_TTL",
+  "FLOW_DURATION_MILLISECONDS >= 4,294,000 set to missing (NaN); no flag column added",
+  "NF-ToN-IoT-v2 only: drop all 'mitm' rows and 'xss' rows on DNS (dst port 53 or L7_PROTO 5)",
+  "de-duplicate on all 37 remaining flow features (keep first occurrence, original order)",
+  "drop every feature vector that appears with both Label 0 and 1"
+ ],
+ "not_applied": [
+  "capping / log transforms",
+  "train/val/test split",
+  "thresholds",
+  "scaling or imputation",
+  "any feature selection"
+ ],
+ "columns": "35 flow features + Label (int8) + Attack (string); numeric columns float64",
+ "NF-ToN-IoT-v2": {
+  "rows_raw": 16940496,
+  "rows_after_drop_rule": 15681370,
+  "conflicting_vectors_dropped": 535,
+  "rows_clean": 1703577,
+  "n_parts": 2,
+  "parts": [
+   {
+    "file": "NF-ToN-IoT-v2__clean_part-0000.parquet",
+    "rows": 1000000,
+    "bytes": 16766478,
+    "sha256": "af95f554ba780a4cc3e45ca620b9f221a3a5496af24e4d83afdca11479c710e5"
+   },
+   {
+    "file": "NF-ToN-IoT-v2__clean_part-0001.parquet",
+    "rows": 703577,
+    "bytes": 11372718,
+    "sha256": "c2176b5410fa9488da5dc79a2fa0a62b9f7b2a6aba17a606aee59f08514cb37f"
+   }
+  ]
+ },
+ "NF-CSE-CIC-IDS2018-v2": {
+  "rows_raw": 18893708,
+  "rows_after_drop_rule": 18893708,
+  "conflicting_vectors_dropped": 650,
+  "rows_clean": 8831549,
+  "n_parts": 18,
+  "parts": [
+   {
+    "file": "NF-CSE-CIC-IDS2018-v2__clean_part-0000.parquet",
+    "rows": 500000,
+    "bytes": 11589494,
+    "sha256": "884f155a6acc7e7d2c7a210dea0495b6ed7fb99140b3d256928bffdf81f68a66"
+   },
+   {
+    "file": "NF-CSE-CIC-IDS2018-v2__clean_part-0001.parquet",
+    "rows": 500000,
+    "bytes": 11314220,
+    "sha256": "318c4f605fd45388d08009f20c928f70247f8455cdbd90244442f7a8d5d974ad"
+   },
+   {
+    "file": "NF-CSE-CIC-IDS2018-v2__clean_part-0002.parquet",
+    "rows": 500000,
+    "bytes": 11300968,
+    "sha256": "73114851589882215a08a4f8d09f5c4d9b8d053a8531c11d512a69edea3cb3de"
+   },
+   {
+    "file": "NF-CSE-CIC-IDS2018-v2__clean_part-0003.parquet",
+    "rows": 500000,
+    "bytes": 11169921,
+    "sha256": "636ba20c52e9d2ea237b970eabaf36e1b234eacfc01cd5707603874d2bd62c9a"
+   },
+   {
+    "file": "NF-CSE-CIC-IDS2018-v2__clean_part-0004.parquet",
+    "rows": 500000,
+    "bytes": 11143694,
+    "sha256": "ffb5e7bd692ce4a95f33518b612c7a965adc8e857e167b3dc6d7bc7a2798673f"
+   },
+   {
+    "file": "NF-CSE-CIC-IDS2018-v2__clean_part-0005.parquet",
+    "rows": 500000,
+    "bytes": 11116963,
+    "sha256": "67296c26f61291f733f33eff6f70a3c8fcc2e9c116240ca63d652e0b3886cc74"
+   },
+   {
+    "file": "NF-CSE-CIC-IDS2018-v2__clean_part-0006.parquet",
+    "rows": 500000,
+    "bytes": 11148900,
+    "sha256": "1eaf789d789647f0877741f8c474cca22de691746055043b5c0ae6b6bfecef00"
+   },
+   {
+    "file": "NF-CSE-CIC-IDS2018-v2__clean_part-0007.parquet",
+    "rows": 500000,
+    "bytes": 11089508,
+    "sha256": "cd99766e5e3c389ee8057af7cde4ab4d652acfddf67f3ed0f5a1f11488a2ad2f"
+   },
+   {
+    "file": "NF-CSE-CIC-IDS2018-v2__clean_part-0008.parquet",
+    "rows": 500000,
+    "bytes": 11050147,
+    "sha256": "da99c7a1b62c7b35d6379939f7ced1296ae796ca5c48f23097a48be7b0ad33d9"
+   },
+   {
+    "file": "NF-CSE-CIC-IDS2018-v2__clean_part-0009.parquet",
+    "rows": 500000,
+    "bytes": 11069738,
+    "sha256": "e6031fc90857ea76ce9165735b5db63e86715afd014f6764a1b224cd472ad661"
+   },
+   {
+    "file": "NF-CSE-CIC-IDS2018-v2__clean_part-0010.parquet",
+    "rows": 500000,
+    "bytes": 11085951,
+    "sha256": "c67c0cc72f615f0ef3bdd6b723f96d914ccf3879685689599ef5bdb60ccf8444"
+   },
+   {
+    "file": "NF-CSE-CIC-IDS2018-v2__clean_part-0011.parquet",
+    "rows": 500000,
+    "bytes": 11106620,
+    "sha256": "dc70c8c9701ad0630a2bb3fd82f63537d25c5e87f94898da55d76590209ea6b4"
+   },
+   {
+    "file": "NF-CSE-CIC-IDS2018-v2__clean_part-0012.parquet",
+    "rows": 500000,
+    "bytes": 11004647,
+    "sha256": "131e77cf94e39586b1d7384470f5e4297ddcd56f319974d051afc816e1acd582"
+   },
+   {
+    "file": "NF-CSE-CIC-IDS2018-v2__clean_part-0013.parquet",
+    "rows": 500000,
+    "bytes": 11074772,
+    "sha256": "3a2995fb16067cc729d684e6ec3ab1f8eb149d25a9760b2c213f3daf2d2168d5"
+   },
+   {
+    "file": "NF-CSE-CIC-IDS2018-v2__clean_part-0014.parquet",
+    "rows": 500000,
+    "bytes": 11098718,
+    "sha256": "543a0ff073a1b88ec7cb4ac175dde196424853801a7475905d31f84edd8c6a11"
+   },
+   {
+    "file": "NF-CSE-CIC-IDS2018-v2__clean_part-0015.parquet",
+    "rows": 500000,
+    "bytes": 11093732,
+    "sha256": "b65523e21e4214a70bff98260ae1c7a0fdf4c03849af696bbbe8b5e57fe3311b"
+   },
+   {
+    "file": "NF-CSE-CIC-IDS2018-v2__clean_part-0016.parquet",
+    "rows": 500000,
+    "bytes": 11038148,
+    "sha256": "5418b17367417c7247f3e55ea85569511ad6c8eec6f4a58f4a48cefdd9d426a8"
+   },
+   {
+    "file": "NF-CSE-CIC-IDS2018-v2__clean_part-0017.parquet",
+    "rows": 331549,
+    "bytes": 7326520,
+    "sha256": "96f835b8940167ac699e6ce0ebb0481dc089b5c86fad36714d15f7963beb648f"
+   }
+  ]
+ },
+ "NF-UNSW-NB15-v2": {
+  "rows_raw": 2390275,
+  "rows_after_drop_rule": 2390275,
+  "conflicting_vectors_dropped": 17,
+  "rows_clean": 236911,
+  "n_parts": 1,
+  "parts": [
+   {
+    "file": "NF-UNSW-NB15-v2__clean_part-0000.parquet",
+    "rows": 236911,
+    "bytes": 5548620,
+    "sha256": "42118cd73e6a32a63f6f6fb495ce76bad6b6ce907fcfcc90d18cfbc25af74685"
+   }
+  ]
+ }
+}

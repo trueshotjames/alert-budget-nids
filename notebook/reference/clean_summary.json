@@ -1,0 +1,22 @@
+{
+  "n_rows_raw": 2390275,
+  "dropped_rules": {},
+  "rows_after_drops": 2390275,
+  "duration_overflow_rows_kept_marked_missing": 144202,
+  "unique_vectors_total": 236928,
+  "dup_rows_removed": 2153347,
+  "conflicting_vectors": 17,
+  "rows_in_conflicting_vectors": 1801,
+  "clean_benign": 199788,
+  "clean_attack": 37123,
+  "clean_total": 236911,
+  "clean_attack_share": 0.15669597443765804,
+  "val_benign": 39958,
+  "test_benign": 39958,
+  "train_benign": 119873,
+  "val_attack": 7425,
+  "test_attack": 7425,
+  "train_total": 142147,
+  "train_capped_1M": 142147,
+  "seconds": 8
+}

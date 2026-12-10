@@ -1,0 +1,37 @@
+kind,measure,cell,seeds_rf_greater,seeds_rf_smaller,mean_diff
+RF_minus_IF,miss_rate,CSE->ToN,0,5,-0.3839377460238004
+RF_minus_IF,miss_rate,CSE->UNSW,5,0,0.1746801346801347
+RF_minus_IF,miss_rate,ToN->CSE,5,0,0.12063482812267678
+RF_minus_IF,miss_rate,ToN->UNSW,5,0,0.3739528619528619
+RF_minus_IF,miss_rate,UNSW->CSE,5,0,0.05405125148917502
+RF_minus_IF,miss_rate,UNSW->ToN,5,0,0.018416801292407036
+RF_minus_IF,fpr_over_budget,CSE->ToN,5,0,23.855965479329758
+RF_minus_IF,fpr_over_budget,CSE->UNSW,5,0,5.2385004254467145
+RF_minus_IF,fpr_over_budget,ToN->CSE,0,5,-2.6757823263237968
+RF_minus_IF,fpr_over_budget,ToN->UNSW,0,5,-22.805946243555734
+RF_minus_IF,fpr_over_budget,UNSW->CSE,5,0,1.3839821428239696
+RF_minus_IF,fpr_over_budget,UNSW->ToN,5,0,9.248166916037729
+RF_minus_IF,ranking_loss,CSE->ToN,5,0,0.25225999581839575
+RF_minus_IF,ranking_loss,CSE->UNSW,5,0,0.32651056341461393
+RF_minus_IF,ranking_loss,ToN->CSE,5,0,0.8521740304847881
+RF_minus_IF,ranking_loss,ToN->UNSW,5,0,0.8045125417408746
+RF_minus_IF,ranking_loss,UNSW->CSE,5,0,1.253666939511842
+RF_minus_IF,ranking_loss,UNSW->ToN,5,0,0.8682966624997617
+RF_minus_IF,threshold_drift,CSE->ToN,0,5,-0.3110878518282555
+RF_minus_IF,threshold_drift,CSE->UNSW,5,0,0.17327946127946134
+RF_minus_IF,threshold_drift,ToN->CSE,5,0,0.08921576362118754
+RF_minus_IF,threshold_drift,ToN->UNSW,5,0,0.3901952861952861
+RF_minus_IF,threshold_drift,UNSW->CSE,0,5,-0.3393328597398386
+RF_minus_IF,threshold_drift,UNSW->ToN,4,1,0.010402967075473881
+AtoB_minus_BtoA,miss_rate,rf: CSE->ToN vs ToN->CSE,0,5,-0.6025891306432132
+AtoB_minus_BtoA,miss_rate,rf: CSE->UNSW vs UNSW->CSE,0,5,-0.13152489840332232
+AtoB_minus_BtoA,miss_rate,rf: ToN->UNSW vs UNSW->ToN,5,0,0.0011822794602835307
+AtoB_minus_BtoA,miss_rate,if: CSE->ToN vs ToN->CSE,1,4,-0.09801655649673599
+AtoB_minus_BtoA,miss_rate,if: CSE->UNSW vs UNSW->CSE,0,5,-0.25215378159428203
+AtoB_minus_BtoA,miss_rate,if: ToN->UNSW vs UNSW->ToN,0,5,-0.35435378120017147
+AtoB_minus_BtoA,fpr_over_budget,rf: CSE->ToN vs ToN->CSE,5,0,29.517722987075267
+AtoB_minus_BtoA,fpr_over_budget,rf: CSE->UNSW vs UNSW->CSE,5,0,27.09895106359008
+AtoB_minus_BtoA,fpr_over_budget,rf: ToN->UNSW vs UNSW->ToN,0,5,-10.98808805416174
+AtoB_minus_BtoA,fpr_over_budget,if: CSE->ToN vs ToN->CSE,5,0,2.9859751814217135
+AtoB_minus_BtoA,fpr_over_budget,if: CSE->UNSW vs UNSW->CSE,5,0,23.244432780967333
+AtoB_minus_BtoA,fpr_over_budget,if: ToN->UNSW vs UNSW->ToN,5,0,21.06602510543172

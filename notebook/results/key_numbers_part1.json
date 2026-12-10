@@ -1,0 +1,52 @@
+{
+ "rf_home_miss_b1": {
+  "CSE": 0.134,
+  "ToN": 0.134,
+  "UNSW": 0.113
+ },
+ "if_home_miss_b1": {
+  "CSE": 0.459,
+  "ToN": 0.955,
+  "UNSW": 0.973
+ },
+ "rf_cross_miss_b1": {
+  "CSE->ToN": 0.394,
+  "CSE->UNSW": 0.867,
+  "ToN->CSE": 0.996,
+  "ToN->UNSW": 1.0,
+  "UNSW->CSE": 0.999,
+  "UNSW->ToN": 0.999
+ },
+ "rf_cross_budget_use_b1": {
+  "CSE->ToN": 31.75,
+  "CSE->UNSW": 28.64,
+  "ToN->CSE": 2.23,
+  "ToN->UNSW": 0.0,
+  "UNSW->CSE": 1.55,
+  "UNSW->ToN": 10.99
+ },
+ "rf_cross_oracle_miss_b1": {
+  "CSE->ToN": 0.914,
+  "CSE->UNSW": 1.0,
+  "ToN->CSE": 0.998,
+  "ToN->UNSW": 0.982,
+  "UNSW->CSE": 1.0,
+  "UNSW->ToN": 1.0
+ },
+ "rf_cross_ranking_loss_b1": {
+  "CSE->ToN": 0.78,
+  "CSE->UNSW": 0.866,
+  "ToN->CSE": 0.864,
+  "ToN->UNSW": 0.848,
+  "UNSW->CSE": 0.887,
+  "UNSW->ToN": 0.887
+ },
+ "if_cross_budget_use_b1": {
+  "CSE->ToN": 7.9,
+  "CSE->UNSW": 23.41,
+  "ToN->CSE": 4.91,
+  "ToN->UNSW": 22.81,
+  "UNSW->CSE": 0.16,
+  "UNSW->ToN": 1.74
+ }
+}

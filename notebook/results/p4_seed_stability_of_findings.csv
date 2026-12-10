@@ -1,0 +1,7 @@
+source,target,RF overspends >2x,RF silent (<0.5x),RF misses fewer than IF,IF overspends >2x
+CSE,ToN,5,0,5,5
+CSE,UNSW,5,0,0,5
+ToN,CSE,3,0,0,5
+ToN,UNSW,0,5,0,5
+UNSW,CSE,2,0,0,0
+UNSW,ToN,5,0,0,1
