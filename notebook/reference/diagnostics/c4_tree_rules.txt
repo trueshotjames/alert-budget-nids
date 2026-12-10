@@ -1,0 +1,24 @@
+|--- MIN_IP_PKT_LEN <= 51.00
+|   |--- TCP_WIN_MAX_IN <= 16418.00
+|   |   |--- DNS_TTL_ANSWER <= 30.00
+|   |   |   |--- weights: [5816.00, 22096.00] class: 1
+|   |   |--- DNS_TTL_ANSWER >  30.00
+|   |   |   |--- weights: [1347.00, 8.00] class: 0
+|   |--- TCP_WIN_MAX_IN >  16418.00
+|   |   |--- CLIENT_TCP_FLAGS <= 21.00
+|   |   |   |--- weights: [4103.00, 0.00] class: 0
+|   |   |--- CLIENT_TCP_FLAGS >  21.00
+|   |   |   |--- weights: [270.00, 5.00] class: 0
+|--- MIN_IP_PKT_LEN >  51.00
+|   |--- NUM_PKTS_UP_TO_128_BYTES <= 1.24
+|   |   |--- SERVER_TCP_FLAGS <= 8.00
+|   |   |   |--- weights: [41.00, 117.00] class: 1
+|   |   |--- SERVER_TCP_FLAGS >  8.00
+|   |   |   |--- weights: [55.00, 0.00] class: 0
+|   |--- NUM_PKTS_UP_TO_128_BYTES >  1.24
+|   |   |--- MIN_IP_PKT_LEN <= 74.50
+|   |   |   |--- weights: [108197.00, 33.00] class: 0
+|   |   |--- MIN_IP_PKT_LEN >  74.50
+|   |   |   |--- weights: [43.00, 15.00] class: 0
+
+(features are after preprocessing: BYTES/THROUGHPUT columns are log1p)

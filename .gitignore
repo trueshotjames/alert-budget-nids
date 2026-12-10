@@ -16,3 +16,6 @@ __pycache__/
 .venv/
 .env
 figure_scripts/out/
+cache/
+notebook/cache/
+results/scores/

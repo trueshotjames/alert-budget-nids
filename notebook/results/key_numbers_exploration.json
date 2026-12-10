@@ -1,0 +1,37 @@
+{
+ "seed_vs_bootstrap_width_ratio": {
+  "median": 27.882270427124027,
+  "q25": 12.613786997606363,
+  "q75": 49.66738687022054,
+  "max": 115.85773039912208,
+  "n": 24
+ },
+ "zoo_11_models": {
+  "n_models": 11,
+  "min_cross_miss_oracle": 0.9052235175450344,
+  "max_cross_miss_oracle": 1.0,
+  "models_with_budget_use_above_17x_in_some_cell": 10
+ },
+ "recalibration_benign": {
+  "first_N_with_mean_budget_use_below_1p5": 300,
+  "miss_no_recal": {
+   "if": 0.816,
+   "rf": 0.876
+  },
+  "miss_oracle": {
+   "if": 0.925,
+   "rf": 0.983
+  }
+ },
+ "fewshot_miss": {
+  "plain_0": 0.974,
+  "plain_300": 0.617,
+  "plain_3000": 0.26,
+  "plain_30000": 0.162,
+  "upweighted_300": 0.443,
+  "upweighted_3000": 0.227,
+  "upweighted_30000": 0.163
+ },
+ "seed_stability_cells_at_5of5_or_0of5": 21,
+ "seed_stability_cells_total": 24
+}
