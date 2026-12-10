@@ -1,0 +1,535 @@
+% !TEX TS-program = pdflatex
+% !TEX encoding = UTF-8 Unicode
+% Compile in TeXworks with pdfLaTeX (run twice so cross-references resolve).
+\documentclass[9pt,a4paper,twocolumn]{extarticle}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[a4paper,left=15mm,right=15mm,top=15mm,bottom=16mm]{geometry}
+\setlength{\columnsep}{5.5mm}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage[table]{xcolor}
+\usepackage{booktabs,tabularx,array}
+\usepackage{caption}
+\usepackage{titlesec}
+\usepackage{soul}
+\usepackage{newunicodechar}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+\usepackage{cite}
+
+% ---- unicode symbols used in the text ----
+\newunicodechar{π}{\ensuremath{\pi}}
+\newunicodechar{→}{\ensuremath{\rightarrow}}
+\newunicodechar{−}{\ensuremath{-}}
+\newunicodechar{≈}{\ensuremath{\approx}}
+
+% ---- colours ----
+\definecolor{cellhi}{HTML}{DCEFE0}
+\definecolor{cellmid}{HTML}{FBF0CC}
+\definecolor{celllo}{HTML}{F6D9D3}
+\definecolor{noteYellow}{HTML}{FFF3B0}
+\sethlcolor{noteYellow}
+\newcommand{\authnote}[1]{\hl{\textit{#1}}}
+
+% ---- layout as in the v4 draft: 9 pt Computer Modern, two columns ----
+\linespread{0.95}
+\setlength{\parindent}{1em}
+\setlength{\parskip}{0pt}
+\renewcommand{\thesection}{\Roman{section}}
+\renewcommand{\thesubsection}{\Alph{subsection}}
+\titleformat{\section}{\centering\normalfont\scshape}{\thesection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{9pt}{4pt}
+\titleformat{\subsection}{\normalfont\itshape}{\thesubsection.}{0.5em}{}
+\titlespacing*{\subsection}{0pt}{6pt}{2pt}
+
+% ---- captions: "Fig. 1." below figures; "TABLE I" above tables ----
+\renewcommand{\thetable}{\Roman{table}}
+\captionsetup{font=small,skip=3pt}
+\captionsetup[figure]{name=Fig.,labelsep=period,justification=justified}
+\captionsetup[table]{position=top,name=Table,labelfont=sc,labelsep=newline,justification=centering}
+\newcommand{\tablefont}{\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.1}}
+\newcommand{\intrfont}{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.05}}
+
+\renewcommand{\topfraction}{0.95}\renewcommand{\dbltopfraction}{0.95}
+\renewcommand{\textfraction}{0.05}\renewcommand{\floatpagefraction}{0.8}\renewcommand{\dblfloatpagefraction}{0.8}
+\setcounter{dbltopnumber}{3}
+\pdfinfo{/Title (Does an Alert Budget Survive a New Network?) /Author (King James B. Villasin)}
+
+\begin{document}
+\twocolumn[{%
+\begin{center}
+{\fontsize{21}{24}\selectfont Does an Alert Budget Survive a New Network? Cost-Aware Cross-Network Evaluation of Random Forest and Isolation Forest on NetFlow Data\par}
+\vspace{8pt}
+{\large King James B. Villasin\par}
+\vspace{2pt}
+{\itshape AI 221 Classical Machine Learning \textperiodcentered{} Instructor: Dr. Karl Pilario\par}
+{\itshape University of the Philippines Diliman \textperiodcentered{} December 2026\par}
+\vspace{3pt}
+{\footnotesize The AI Use Declaration is in the Appendix (end of this paper).\par}
+\end{center}
+\vspace{6pt}
+}]
+
+\noindent{\small\bfseries\boldmath\emph{Abstract}---Network intrusion detection systems use machine learning (ML) to flag attacks in network traffic, and detectors often score close to 100\% on public lab datasets. Two practical facts limit what those scores mean. First, a security team can read only a limited number of alerts, so a useful detector has to keep its false alarms within an \textbf{alert budget}. Second, a detector trained on one network often performs much worse on another. Studies that move detectors between networks report single summary scores such as F1 or MCC (one-number blends of missed attacks and false alarms), which do not show whether an alarm threshold keeps its budget; studies that fix a budget or a cost stay within one network. This study asked whether an alarm threshold set on one network still respected its alert budget, or its cost target, on another. It used three public NetFlow v2 datasets (NF-ToN-IoT-v2, NF-CSE-CIC-IDS2018-v2 and NF-UNSW-NB15-v2), cleaned of identifying fields, impossible values, label errors and duplicate rows, and split 60/20/20. A Random Forest (supervised) and an Isolation Forest (unsupervised, trained on benign flows only) were trained on one dataset. Their thresholds were set on that dataset's validation data for false-alarm budgets of 1\% and 0.1\% and for miss costs of 10, 100 and 1,000 times a false alarm, and were then applied unchanged to the test data of each other dataset: six cross-network directions and three same-network baselines, each repeated with five random seeds. The measures were the miss rate, the realised false-alarm rate relative to the budget, and cost regret (extra cost over the best threshold), each with 95\% bootstrap intervals (ranges from resampling the test data). The rise in the miss rate was split into a part caused by worse ranking of flows and a part caused by a misplaced threshold. Copied thresholds did not keep their purpose. At a 1\% budget, the Random Forest missed 11--13\% of attacks on its own network but 87--100\% in five of six cross-network directions, and the budget was overspent on average in ten of twelve model--direction cells (in eight of them in every seed), by up to 32 times. Almost all of the forest's extra misses came from worse ranking, so re-tuning the threshold on the new network restored the alert volume but not detection; in a single-seed exploratory check, adding a few thousand labelled flows from the new network did. When a miss cost 100 times a false alarm, copied cost thresholds left the Random Forest no better than a trivial rule (alert on everything or on nothing) in five of six directions. The Isolation Forest, weak on its own network, lost less and had lower regret, although at the most extreme cost ratios it mostly fell back on a trivial rule.\par}
+\vspace{4pt}
+\noindent{\small\bfseries\emph{Index Terms}---intrusion detection, alert budget, false positive rate, cost-sensitive learning, cross-dataset generalisation, Random Forest, Isolation Forest, NetFlow.\par}
+\vspace{4pt}
+
+\section{Introduction}\label{s-intro}
+
+Organisations watch their networks for attacks with \textbf{network intrusion detection systems} (NIDS). Machine-learning (ML) detectors learn from past traffic and often score close to 100\% in research papers, but two problems stand between those scores and practical use. First, a security team can only check a limited number of alerts per day, so a useful detector has to keep its false alarms within that limit~\cite{ho}. Second, a detector trained on one network can behave very differently on another~\cite{layeghy,cantone}.
+
+This study measured both problems together. It trained a supervised \textbf{Random Forest} (RF) and an unsupervised \textbf{Isolation Forest} (IF) on three public datasets, set each model's alarm level on one network, and measured on the other networks how many attacks were missed when the number of alerts was capped, and how much extra cost the copied alarm level caused.
+
+The answer was negative. A threshold copied to a new network overspent its alert budget by up to 32 times or raised no alerts at all, and the Random Forest missed most attacks in five of six directions. The study makes three contributions: (1) a cross-network evaluation at a fixed alert budget and cost ratio, reporting budget use and regret instead of a single summary score; (2) a split of the rise in misses into \emph{ranking loss} and \emph{threshold drift}, which shows that re-tuning cannot fix the forest's failure; and (3) exploratory checks with other classical models, re-tuning and few-shot retraining, which suggest that only labelled traffic from the new network restored detection.
+
+\section{Background}\label{s-bg}
+
+\subsection{Detecting Attacks with Machine Learning}
+
+A computer network carries millions of conversations between machines every day. A \textbf{flow} is a one-line summary of one such conversation: who talked to whom, for how long, and how many packets and bytes were sent. A NIDS reads these flows and raises an \textbf{alert} when one looks like part of an attack, such as a port scan or a denial-of-service (DoS) flood, which is called distributed (DDoS) when many machines send it, and a human analyst then has to check each alert (Fig.~\ref{fig-nids}a). ML offers two ways to build such a detector. A \textbf{supervised} model learns from flows that are already labelled ``benign'' or ``attack'' and draws a boundary between them (Fig.~\ref{fig-nids}b). An \textbf{unsupervised} model never sees the labels; it learns what normal traffic looks like and flags whatever falls outside it (Fig.~\ref{fig-nids}c). Both kinds give each flow a \textbf{score}, and a \textbf{threshold} turns the score into a decision: flows that score above the line raise an alert.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=1.00\columnwidth]{figures/fig1_nids.png}
+\caption{(a) How an ML-based NIDS turns traffic into alerts. (b) A supervised model learns a boundary from labelled examples (blue: benign, orange: attack). (c) An unsupervised model learns the region of normal traffic from benign flows only and flags points outside it, without knowing which points are attacks (grey).}\label{fig-nids}
+\end{figure}
+
+\subsection{Where ML Fits in a Detection System}
+
+ML does not replace older tools; it works next to them (Fig.~\ref{fig-layers}). \textbf{Signature rules} describe known attacks and catch them precisely and cheaply, but they miss anything no one has written a rule for yet. Practitioners interviewed by Mink \emph{et al.} described rules covering most known behaviour and ML covering what remains~\cite{mink}. That remainder matters: in one enterprise, a learning-based system found 98 malicious domains that neither the company nor VirusTotal, a widely used malware database, had reported~\cite{oprea}. Alerts from both sources then pass through \textbf{alert triage}, which groups, ranks and suppresses them before an analyst sees them, and which can itself use ML; DeepCASE, for example, cut analysts' manual workload by about 90\%~\cite{vanede}. Triage reduces the volume, but it only sees what the detector passes on, so an attack the detector misses cannot be recovered later. The detector's own misses and false alarms therefore set a limit for the whole system, and the detector is the layer this study examined.
+
+\subsection{False Alarms and the Alert Budget}
+
+Every threshold trades two kinds of mistake. A \textbf{false alarm} (false positive) flags a benign flow; its frequency is the \textbf{false positive rate} (FPR), the share of benign flows wrongly flagged. A \textbf{missed attack} (false negative) lets an attack through; its frequency is the \textbf{miss rate} (false negative rate, FNR), the share of attacks not flagged. Lowering the threshold catches more attacks but raises more false alarms.
+
+The trade looks harmless on paper, but attacks are rare in real traffic. On a network with a million benign flows a day, an FPR of 1\%, which sounds small, produces 10,000 false alarms a day; if, say, 100 attacks are caught that day, only about 1 alert in 100 is a real attack. Axelsson made the same point formally: for a site with about a million log records and two intrusions a day, the false alarm rate must fall to about 1 in 100,000 before even two-thirds of alarms point to real intrusions, and that figure assumes a detector that catches every intrusion~\cite{axelsson}. This is the \textbf{base-rate fallacy}: a test that looks accurate still produces mostly false alarms when the thing it looks for is rare. Once alerts outnumber what analysts can check, real attacks sit unread among false ones, so a lower threshold catches more attacks on paper but fewer in practice (Fig.~\ref{fig-budget}b).
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=1.00\columnwidth]{figures/fig2_layers.png}
+\caption{Roles of ML in a layered NIDS (simplified). Rules and an ML detector run side by side; triage, which may also use ML, filters their alerts before an analyst sees them.}\label{fig-layers}
+\end{figure}
+
+Practitioners therefore give each new detector a share of what their team can handle. Ho \emph{et al.}, for example, gave their detector a budget of ten alerts per day, on top of the few hundred alerts the site's analysts already processed daily~\cite{ho}. Such a cap is called an \textbf{alert budget}. The useful question then becomes: once the FPR is held within the budget, how many attacks are still missed? A second, related view puts a price on each mistake. If a missed attack costs, say, 100 times as much as a false alarm, the best threshold is the one with the lowest total cost, and theory gives that threshold directly for a model whose scores are true probabilities~\cite{elkan}. Fig.~\ref{fig-budget}a shows the catch: as misses get pricier, the cost-optimal operating point moves to the right, catching more attacks but raising false alarms that soon exceed what a team can read.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=1.00\columnwidth]{figures/fig3_budget_cost.png}
+\caption{Alert budget and cost (illustrative: synthetic scores, 1,000,000 benign and 20 attack flows a day). (a) Each dot is the cost-optimal threshold when a miss costs 10\texttimes{} to 100,000\texttimes{} a false alarm; from 100\texttimes{} upward it raises more false alarms than an alert budget of 100 a day allows. (b) With the same budget of 100 alerts a day, checked in arrival order, the share of attacks actually investigated peaks at the budget (42\%) and then falls, although recall on paper keeps rising.}\label{fig-budget}
+\end{figure}
+
+\subsection{Lab Datasets and Their Shortcuts}
+
+Most ML detectors are built and tested on public lab datasets, because real traffic with reliable labels is rarely shared. The University of Queensland converted several such datasets into one common format of 43 flow features, known as NetFlow v2~\cite{sarhan}. Because the columns match, a model trained on one dataset can be tested on another, which is the closest a student project can get to ``moving to a new network''. Studies that do this report large drops: models that are near-perfect on their own dataset lose much of their performance on another one~\cite{layeghy,cantone}.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=1.00\columnwidth]{figures/fig3_shortcuts.png}
+\caption{Two flaws found in our exploratory analysis. (a) Share of rows that repeat an earlier feature vector. (b) Balanced accuracy (the average of the benign and attack hit rates; 50\% is chance) of a depth-3 decision tree trained on one field group at a time.}\label{fig-short}
+\end{figure}
+
+Part of the reason is that lab data contain shortcuts. IP addresses can identify the lab's attacker machines rather than attack behaviour, so a model can learn ``this machine is the attacker'', a \textbf{spurious correlation} that does not hold anywhere else~\cite{arp}; in our data, some packet header values such as the time-to-live (TTL) behaved the same way. Our exploratory analysis of NF-ToN-IoT-v2 and NF-UNSW-NB15-v2 (not repeated on NF-CSE-CIC-IDS2018-v2) showed how strong these shortcuts are (Fig.~\ref{fig-short}b): on NF-UNSW-NB15-v2, a tiny decision tree that looked only at the source IP or only at TTL separated attacks from benign flows about as well as one that saw all 39 features left after removing the addresses and ports (before TTL was also removed; the models in this study used 37). The same analysis found that 85--90\% of rows repeat a feature vector that had already appeared (Fig.~\ref{fig-short}a), so a random split puts near-copies of the same flow in both the training and the test set. The model is then partly graded on what it has memorised, a flaw akin to what Arp \emph{et al.} call \textbf{data snooping}~\cite{arp}. Labelling errors have also been documented in ToN-IoT~\cite{raskov} and CSE-CIC-IDS2018~\cite{liu22}.
+
+\subsection{Why Thresholds May Not Travel}
+
+These problems meet at the threshold. A threshold is just a number on the model's score scale. It means ``1\% false alarms'' only for the kind of benign traffic it was tuned on. The benign traffic in these labs differs a lot: the typical Kolmogorov--Smirnov (KS) distance between the benign flows of ToN-IoT and UNSW-NB15 was 0.70 in the raw data and 0.23 after cleaning (KS runs from 0 for identical distributions to 1 for distributions that do not overlap; each value is the median over the flow features, 39 raw and 37 cleaned). The share of attacks also ranges from 4\% to 64\% across the three datasets (Fig.~\ref{fig-prior}a). A threshold copied from one network to another can therefore spend far more than its alert budget and still miss more attacks (Fig.~\ref{fig-transfer}).
+
+Published studies measure the overall drop in accuracy or F1 score, but not what an operator would actually see if they kept the same alarm setting. This study aimed to measure that effect, and to separate how much of it came from the model ranking flows worse and how much from the threshold landing in the wrong place. The same question was asked of cost-based thresholds, and of a supervised and an unsupervised model side by side, using a cleaned and de-duplicated version of the data. The answer tells anyone who deploys a detector trained on public data whether its alarm setting can be copied or must be re-tuned on their own traffic.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=1.00\columnwidth]{figures/fig4_threshold_transfer.png}
+\caption{The problem in one picture (synthetic score distributions). (a) The threshold is placed so that 1\% of the source network's benign flows raise an alert. (b) On a target network whose benign traffic scores higher and whose attacks score lower, the same threshold yields more false alarms (blue area) and more missed attacks (orange area).}\label{fig-transfer}
+\end{figure}
+
+\section{Objectives}\label{s-obj}
+
+The general objective was to determine whether alarm thresholds for RF and IF, set on one network, still met their purpose on another. The research questions (RQ) in Table~\ref{t-rq} were asked for every ordered pair of the three networks, which gives six cross-network directions. They fall into two groups: \textbf{Alert Budget} questions, where the threshold caps the false positive rate, and \textbf{Cost} questions, where the threshold minimises the expected cost of mistakes.
+
+\begin{table}[!htbp]
+\centering\tablefont
+\caption{Research Questions}\label{t-rq}
+\begin{tabularx}{\columnwidth}{@{}>{\raggedright\arraybackslash\hsize=0.240\hsize}X>{\raggedright\arraybackslash\hsize=1.760\hsize}X@{}}
+\toprule
+ID & Question \\
+\midrule
+\multicolumn{2}{@{}l@{}}{\emph{Alert Budget: does a fixed alert budget survive a new network?}} \\
+AB1 & With thresholds set on the source network for an FPR budget of 1\% and 0.1\%, how much did the miss rate of RF and IF rise on the target network? \\
+AB2 & Did the FPR on the target stay within the budget, and if not, by what factor did it exceed it? \\
+AB3 & Was the damage asymmetric, i.e. did moving from A to B hurt more or less than moving from B to A? \\
+\midrule
+\multicolumn{2}{@{}l@{}}{\emph{Cost: is a cost-based threshold portable?}} \\
+C1 & When a missed attack cost 10, 100 or 1,000 times a false alarm, how much extra cost (regret) did the source's best threshold cause on the target? \\
+C2 & For RF, which of three ways of setting the cut-off transferred best when a miss costs \emph{c} times a false alarm: (A) training with attacks weighted \emph{c} times and keeping the 0.5 cut-off, (B) calibrating the scores and cutting at 1/(1+\emph{c})~\cite{elkan}, or (C) tuning the cut-off on source validation data? Each cut-off was applied unchanged to the target and judged by its regret, so C2 tests whether theory-based cut-offs (A, B) travel better than a data-tuned one (C). \\
+C3 & Did IF, which never sees attack labels and receives costs only through its threshold, show less regret than RF? \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Review of Related Literature}\label{s-rrl}
+
+Three bodies of work bear on these questions: how intrusions look in traffic and how they are detected, evaluation at a fixed operating point, and transfer across networks.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=1.00\textwidth]{figures/fig_intrusion_flows.png}
+\caption{What six intrusion types look like to a flow-based detector (schematic). The visibility rating (green: high, yellow: medium, orange: low) is the author's judgement, guided by~\cite{sperotto}; it is not a measured value.}\label{fig-intr}
+\end{figure*}
+
+\begin{table*}[!t]
+\centering\intrfont
+\caption{Intrusion Families and Reported Ways of Detecting Them}\label{t-intr}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash\hsize=0.500\hsize}X>{\raggedright\arraybackslash\hsize=0.800\hsize}X>{\raggedright\arraybackslash\hsize=0.850\hsize}X>{\raggedright\arraybackslash\hsize=1.550\hsize}X>{\raggedright\arraybackslash\hsize=1.300\hsize}X@{}}
+\toprule
+Family & Signal in flow records & Signature rules & Classical ML (ET: Extra Trees, within one dataset~\cite{sarhan}) & Unsupervised or deep \\
+\midrule
+\emph{Scans, reconnaissance} & One source, many targets, tiny unanswered flows & Count distinct targets per source (common practice) & ET detected 99.7\% of ToN-IoT scans and 80.0\% of UNSW-NB15 reconnaissance & Kitsune (autoencoders trained on normal traffic only) was evaluated on an OS scan and on fuzzing~\cite{mirsky} \\
+\emph{Floods (DoS, DDoS)} & Huge one-way volume, often from many sources & Volume thresholds (common practice) & ET: ToN-IoT DoS 89.4\%, DDoS 98.8\%; UNSW-NB15 DoS 29.6\%; CSE-CIC-IDS2018 DoS and DDoS tools 99--100\%, except HOIC 57.3\% & Kitsune was evaluated on a SYN flood, an SSDP flood and SSL renegotiation~\cite{mirsky} \\
+\emph{Password guessing} & Many near-identical short flows to one login port & Count failures per source; 35 distributed SSH campaigns (9,306 hosts) would have escaped per-host rules; a site-wide detector found them~\cite{javed} & ET: ToN-IoT password 97.2\%; CSE-CIC-IDS2018 FTP and SSH brute force 100\% & --- \\
+\emph{Injection, XSS, exploits} & Often one ordinary flow; the harm is inside the message & Payload rules, e.g. in Snort (common practice) & ET: ToN-IoT injection 90.1\%, XSS 96.8\% (labels partly wrong, Sec. V-B); CSE-CIC-IDS2018 web brute force 28.1\%, XSS 29.3\%, SQL injection 41.4\%; UNSW-NB15 exploits 80.4\%. With one class held out of training, RF caught 59\% of exploits and 51\% of fuzzers~\cite{sarhan23} & --- (needs message content, which flow records do not keep) \\
+\emph{Backdoor, botnet C\&C} & Small flows to one outside host at regular intervals & Signatures of known malware and servers (common practice) & ET: ToN-IoT backdoor 99.8\% but UNSW-NB15 backdoor 40.3\%; CSE-CIC-IDS2018 bot 100\%. RF on NetFlow found 64.3\% and 66.9\% of C\&C servers on two large networks at 1\% false positives~\cite{bilge} & One autoencoder per device: all Mirai/BASHLITE attacks detected on nine lab devices, mean FPR 0.7\% against 2.7\% for IF~\cite{meidan}; Kitsune was evaluated on Mirai~\cite{mirsky} \\
+\emph{Ransomware, MITM} & Encryption leaves little network trace; MITM traffic still flows & Signatures of known malware (common practice) & ET: ToN-IoT ransomware 97.3\% but MITM only 37.5\% & Kitsune was evaluated on ARP spoofing, active wiretap and video injection, three MITM attacks~\cite{mirsky} \\
+\bottomrule
+\end{tabularx}
+\par\smallskip\parbox{\textwidth}{\scriptsize ---: no flow-based source found. ``Common practice'': standard tool behaviour, not taken from a cited study. ET rates are per-class detection rates within each dataset, measured before the cleaning used in this study (Sec. V-B), so they are likely optimistic. Studies use different data and measures, so numbers are not comparable across rows. C\&C: command-and-control server, which sends orders to infected machines. SSH: remote login. ARP: protocol that links network addresses to devices. SYN, SSDP, SSL renegotiation and HOIC: kinds of flooding attack or tool. OS scan: probing which operating system a host runs. Mirai and BASHLITE: malware that turns IoT devices into a botnet.}
+\end{table*}
+
+\subsection{Intrusion Types and How They Are Detected}
+
+The attack labels of the three datasets cover a handful of families. NF-ToN-IoT-v2 labels scanning, password guessing, DoS, DDoS, injection, cross-site scripting (XSS), backdoor, ransomware and man-in-the-middle (MITM) traffic; NF-UNSW-NB15-v2 labels reconnaissance, analysis, DoS, exploits, fuzzers, shellcode, generic attacks, worms and backdoors; and NF-CSE-CIC-IDS2018-v2 labels brute force, DoS, DDoS, web attacks, botnet and infiltration traffic~\cite{sarhan}. Three kinds of detector are used against them. \textbf{Signature rules} match known patterns, as in the open-source tools Snort and Zeek. \textbf{Classical ML} models, such as RF, learn from labelled flows (supervised) or, like IF, from normal traffic alone (unsupervised). \textbf{Deep learning} uses neural networks; the common unsupervised form is an \textbf{autoencoder}, which learns to rebuild normal traffic and flags flows it rebuilds badly. A flow record keeps counts and timing but not message content, so how well a family can be seen in flows differs a lot (Fig.~\ref{fig-intr}). Table~\ref{t-intr} summarises what the literature reports for each family.
+
+Three patterns stand out. First, families that change the \emph{shape} of traffic (scans, floods, repeated logins) are easy to see: flow-based detection is known to reveal scans and floods~\cite{sperotto}, and simple counting rules are the usual tool (common practice). Second, families that hide in content (injection, XSS, exploits) are weakly visible in flows. Detectors that read message content can see them, but a flow classifier sees only indirect traces: even within one dataset, Extra Trees caught only 28--41\% of CSE-CIC-IDS2018's web attacks~\cite{sarhan}, and RF missed 41--49\% of exploits and fuzzers held out of training~\cite{sarhan23}. Third, long-lived access (backdoors, botnets, MITM) is visible only through regularity or deviation from a device's normal behaviour, which is where unsupervised and deep detectors are used~\cite{meidan,mirsky}; the same family can be easy in one dataset and hard in another (backdoor: 99.8\% in ToN-IoT, 40.3\% in UNSW-NB15~\cite{sarhan}), an early hint that results may not travel. Near-perfect scores within NF-ToN-IoT also need care, because the same dataset's XSS and MITM labels are partly wrong (Sec. II-D; details in Sec. V-B). None of these studies checked how its method behaves under an alert budget or on another network, the two questions of this study. Because the task here was binary, family-level differences like these are a caveat for reading any result.
+
+\subsection{Evaluation at a Fixed Operating Point}
+
+Ho \emph{et al.}~\cite{ho} built a detector for credential-spearphishing e-mail in a real enterprise and judged it under a fixed budget of ten alerts per day, which the site's security team, already processing a few hundred alerts daily, called very tolerable. Within that budget it found 17 of 19 known attack campaigns at an FPR of 0.004\%. Standard anomaly detectors given the same budget found at most 4 of the 19. The study shows why a budget, not accuracy, is the meaningful yardstick for a deployed detector. It covers a single organisation, however, so it cannot say whether a budget set in one place holds in another.
+
+Cha \emph{et al.}~\cite{cha} come closest to the cost questions. They priced a missed attack at ten false alarms and searched for the cost-minimising threshold of RF, XGBoost and two simpler models on held-out validation data from CSE-CIC-IDS2018 and UNSW-NB15. Moving RF's threshold from the default 0.5 to 0.09 cut total cost on CSE-CIC-IDS2018 by 22.5\%, and this tuned value matched the theoretical one, 1/(1+10) ≈ 0.09~\cite{elkan}. Each dataset, however, received its own tuned threshold; whether a threshold tuned on one network still works on another was not tested.
+
+\subsection{Transfer Across Networks}
+
+Layeghy and Portmann~\cite{layeghy} asked the transfer question for NetFlow data and are the closest precedent for this study. They used four NetFlow v2 datasets, including all three used here, sampled one million flows from each, and trained four supervised models (including RF) and three unsupervised ones (including IF, trained on benign flows only) on every dataset before testing on the others. Averaged over all directions, F1 (the share of alerts that are real attacks combined with the share of attacks caught; 100 is perfect) fell by about 56 points (on a 0--100 scale) for the supervised models and by about 28 points for the unsupervised ones; RF fell the most (about 73 points) and IF by about 50 points (Fig.~\ref{fig-prior}b). The two averages are not strictly comparable, because the unsupervised runs used class-balanced data. For RF, ToN-IoT's own test data gave an F1 of about 77\%, while some cross-dataset directions fell below 1\%. Using SHAP, a method that shows how much each feature pushed a prediction, they traced the failures to features whose link to the label holds in one dataset only. Their models ran with default settings and no stated threshold rule, and F1 mixes misses with false alarms and depends on each dataset's share of attacks, so what happens to an alert budget remained unknown.
+
+Cantone \emph{et al.}~\cite{cantone} showed that the drop is not specific to NetFlow data. Working with two widely used CIC datasets (CIC-IDS2017 and CSE-CIC-IDS2018) and label-corrected versions of both, they trained four classical models (linear discriminant analysis, a decision tree, RF and XGBoost) on one whole dataset and tested on another. The average Matthews correlation coefficient (MCC, a score that stays fair when classes are unbalanced; 100\% is perfect, 0\% is chance) was 94.6\% within datasets but 29.4\% across them. Correcting the labels did not close the gap, and some attacks could be identified from only a few features, a sign of dataset-specific shortcuts. Like~\cite{layeghy}, they report summary scores (MCC, F1 and AUROC, the area under the ROC curve: the chance that a random attack scores above a random benign flow, 50\% being guessing), none of which holds the alert budget fixed.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=1.00\columnwidth]{figures/fig5_datasets_prior_v5.png}
+\caption{(a) Size and attack share of the three datasets~\cite{sarhan}. (b) Average drop in F1 per model when moved to another NetFlow v2 dataset, as reported in~\cite{layeghy}; not results of this study.}\label{fig-prior}
+\end{figure}
+
+\subsection{Why Random Forest and Isolation Forest}
+This study measures how much a detector degrades on a new network, not which detector is best, so the two models serve as measuring instruments. Three reasons support them. \textbf{Comparability}: the two closest cross-dataset studies used them, Layeghy and Portmann both RF and IF on NetFlow v2 data~\cite{layeghy} and Cantone \emph{et al.} RF~\cite{cantone}, so budget-based results can sit next to theirs. Neither study found that these models transfer well; in~\cite{layeghy}, RF and IF showed the largest drops in their groups. \textbf{Decent performance}: flow records are tabular data, on which tree-based models still outperformed deep networks in a benchmark of medium-sized datasets~\cite{grinsz}; in ADBench, ensemble methods had a higher median AUROC (76.47\%) than the other label-informed methods (72.91\%), and no unsupervised method was significantly better than the rest~\cite{adbench}. These benchmarks contain no intrusion data and no shift between networks, so they support a reasonable baseline, not the best detector. \textbf{Helpful features}: both models need little tuning and run quickly on millions of flows. A forest's generalisation error converges as trees are added~\cite{breiman}, and IF isolates anomalies with short random paths in linear time and with little memory~\cite{liuif}. Both give a score that can be ranked, which an alert budget needs; RF's vote share was used only for ranking, because forest probabilities are poorly calibrated~\cite{nicu}. Finally, the pair covers a defender who has labelled attacks (RF) and one who has only benign traffic (IF).
+
+\subsection{Research Gap}
+
+Taken together, these studies either score models without fixing the operating point~\cite{layeghy,cantone} or fix it within a single network~\cite{ho,cha}. We found no study that measured the miss rate at a fixed alert budget, how far the false-alarm rate overshoots that budget, or how much a cost-based threshold loses when it is carried to another network.
+
+\section{Methodology}\label{s-meth}
+
+Fig.~\ref{fig-method} summarises the plan. Each step below states what was done and why it was needed.
+
+\subsection{Data}
+
+The study used three NetFlow v2 datasets~\cite{sarhan}: \textbf{NF-ToN-IoT-v2} (16,940,496 flows, 63.99\% attacks; a lab network of Internet-of-Things devices), \textbf{NF-CSE-CIC-IDS2018-v2} (18,893,708 flows, 11.95\% attacks; an enterprise-style lab network) and \textbf{NF-UNSW-NB15-v2} (2,390,275 flows, 3.98\% attacks; normal activity and attacks produced by a traffic generator in a lab~\cite{moustafa}). They were chosen because they share the same 43 features, which makes cross-network testing possible; because they come from three different kinds of network with very different attack shares, which is exactly the variation under study; and because~\cite{layeghy} used them, so the results can be compared. Each dataset names its own attack types and the lists do not match (Sec. IV-A), so the task was binary (benign vs. attack).
+
+\subsection{Cleaning}
+
+Every cleaning step was a fixed rule that did not learn from the data, so it could be applied before splitting without letting the test data influence any choice; cleaning first also meant that copies of a row could not end up on both sides of a split. First, IP addresses, port numbers and TTL values were removed, because, like the IP ranges Arp \emph{et al.} warn about~\cite{arp}, they let a model learn the lab's wiring rather than attack behaviour (Fig.~\ref{fig-short}b); 37 of the 43 columns remained. Second, impossible values left by the flow exporter were repaired: durations that wrapped around a 32-bit counter (2\textsuperscript{32} microseconds, recorded as about 4,294,967 ms; our own observation, not reported in the literature) were marked as missing, and byte and rate columns, which reach values near 10\textsuperscript{304}, were capped at 10\textsuperscript{12} and log-scaled. Neither model accepts missing inputs, so each missing duration was filled with the median duration of the source network's training flows, and the same value was used on validation and target data. No ``was missing'' flag was added, because about 73\% of DDoS flows in our exploratory analysis of NF-ToN-IoT-v2 carried the wrapped value: such a flag would be one more lab-specific shortcut. Third, known label errors were removed. Raskovalov \emph{et al.} found ToN-IoT flows labelled as attacks that were normal traffic to the network's router and name server; in their corrected version of the original ToN-IoT files the XSS class shrank from 2,108,944 to 911,169 flows and the 1,052 MITM flows disappeared~\cite{raskov}. Since 51\% of XSS and 94\% of MITM flows in our analysis of NF-ToN-IoT-v2 were name-server (DNS) look-ups, the MITM class and the DNS part of XSS were dropped. A flow counted as DNS if it used UDP (the connectionless transport protocol used for quick look-ups, as opposed to TCP, which sets up a connection first) with source or destination port 53; this rule was applied before the port columns were removed. Finally, repeated feature vectors were reduced to one copy each, and vectors that appeared with both labels were dropped, so that near-copies of a training flow could not sit in the test set and reward memorisation (Fig.~\ref{fig-short}a).
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.95\columnwidth]{figures/fig6_method.png}
+\caption{Study pipeline. Thresholds were always chosen on the source (training) network's validation data and applied unchanged to every target's test data (9 train→test cells, 6 of them cross-network). FPR is the share of benign flows that raise an alert; FNR (miss rate) is the share of attacks that do not. Alert Budget rule: \emph{t\textsubscript{b}} is the score above which only a fraction \emph{b} of the source's benign validation flows lie, so the FPR on the source's validation data equals the budget \emph{b}. Cost rule: a missed attack costs \emph{c} times a false alarm and π is the assumed share of attacks in deployment, so \emph{c}π FNR + (1−π) FPR is the expected cost per flow in units of one false alarm; \emph{t\textsubscript{c}} is the threshold with the lowest such cost. Regret: how much more \emph{t\textsubscript{c}} costs on the target than the target's own best threshold (0 means nothing is lost).}\label{fig-method}
+\end{figure}
+
+\subsection{Splitting the Data}
+
+Each cleaned dataset was split at random into three parts: 60\% for \textbf{training} (the model learns from it), 20\% for \textbf{validation} (used to choose settings and thresholds) and 20\% for \textbf{testing} (used only once, for the final measurement). Keeping the test part untouched matters because a threshold tuned while looking at the test data looks better than it will be in use, a pitfall Arp \emph{et al.} call biased parameter selection~\cite{arp}. The split was \textbf{stratified}, meaning each part kept the dataset's share of attacks. Training sets were capped at one million flows, in line with the one-million-flow samples of~\cite{layeghy}, to keep training time manageable. Because random sampling and the models themselves involve chance, every main experiment was repeated with five random seeds (221 to 225; the exploratory analyses of Sec.~V-I used fewer); each seed redrew the split, the training sample and the models' own randomness. The experiments ran in Python (3.11--3.13) with scikit-learn 1.9.1, NumPy 2.5.3, pandas 3.0.5, SciPy 1.18.1, Numba 0.68.1 and PyArrow 26.0.1; training all models for the five seeds took about 2.5 hours on four CPU cores.
+
+\subsection{Models}
+
+The supervised model was a \textbf{Random Forest} (RF)~\cite{breiman} of 300 trees. Only the minimum number of flows per leaf was tuned, choosing from \{1, 5, 20\} by the validation miss rate at 1\% FPR, and the score of a flow was the forest's average attack probability (roughly, the share of trees voting ``attack''); other settings kept their scikit-learn defaults. RF was chosen for its accuracy: tree-based models remained state-of-the-art on a benchmark of medium-sized tabular datasets (about 10,000 rows)~\cite{grinsz}, which is supporting rather than direct evidence for our much larger data, and among the four supervised models compared on NetFlow v2 in~\cite{layeghy}, RF had the highest within-dataset F1 on NF-CSE-CIC-IDS2018-v2 (95.4\%) and was within one point of the best on NF-UNSW-NB15-v2 (92.2\%). It also needs little tuning. The unsupervised model was an \textbf{Isolation Forest} (IF)~\cite{liuif} of 200 trees, each grown on 256 sampled flows. IF was the strongest of the three unsupervised models in~\cite{layeghy} on three of the four (class-balanced) NetFlow v2 datasets (for example, F1 85.1\% on NF-CSE-CIC-IDS2018-v2, against 65.6\% for a one-class support vector machine (SVM), which draws a boundary around normal data), and in a benchmark of 57 datasets no unsupervised detector was significantly better than the others~\cite{adbench}, so the fast and simple IF gave up little. IF was trained on benign flows only, which matches a new network where normal traffic is plentiful but labelled attacks are scarce. Its score was the anomaly score, with higher meaning more unusual. IF's built-in threshold rule was not used, because the thresholds were the object of study.
+
+\subsection{Alert Budget Experiments (AB1--AB3)}
+
+For each source network and budget \emph{b} (1\% and 0.1\%), the threshold \emph{t\textsubscript{b}} was set using the source's benign validation flows only: their scores were sorted and the line was placed so that just a fraction \emph{b} of them lay above it (the 1−\emph{b} quantile; where several flows shared the score at that point, the line was placed just above it, so the source never exceeded its budget). Two budgets were used to show whether stricter settings break down sooner. The threshold was then applied unchanged to each target's test set, and two numbers were recorded: the \textbf{miss rate} (AB1) and the \textbf{realised FPR}, reported as a multiple of the budget and as alerts per million benign flows (AB2).
+
+To find out \emph{why} misses rose, an ``oracle'' threshold \emph{t}* that met the budget on the target itself was also placed, as if the operator could re-tune it perfectly. Writing FNR for the miss rate and S, T for source and target, the rise in misses splits into two parts:
+
+\[
+\begin{split}\mathrm{FNR}_T(t_b)-\mathrm{FNR}_S(t_b)&=\bigl[\mathrm{FNR}_T(t^*)-\mathrm{FNR}_S(t_b)\bigr]\\&\quad+\bigl[\mathrm{FNR}_T(t_b)-\mathrm{FNR}_T(t^*)\bigr].\end{split}
+\]
+
+\noindent The first bracket, the \textbf{ranking loss}, is caused by the model ordering flows worse on the new network; re-tuning cannot fix it. The second, the \textbf{threshold drift}, is caused by the copied line sitting in the wrong place; re-tuning can fix it. Drift can be negative when the copied threshold overspends the budget, so it was always read together with the realised FPR. For AB3, each direction was compared with its reverse.
+
+\subsection{Cost Experiments (C1--C3)}
+
+Here a missed attack cost \emph{c} times a false alarm, with \emph{c} = 10, 100 and 1,000. With π the share of attacks expected in deployment, the cost of a threshold \emph{t} was measured as the \textbf{normalised expected cost}
+
+\[
+\mathrm{NEC}(t)=\frac{c\pi\,\mathrm{FNR}(t)+(1-\pi)\,\mathrm{FPR}(t)}{c\pi+(1-\pi)}.
+\]
+
+\noindent The divisor is the cost of getting every flow wrong, so NEC runs from 0 (no mistakes) to 1, the scale used by cost curves~\cite{drummond}. A useful threshold also had to beat two lazy detectors: one that alerts on everything, with NEC = (1−π)/[\emph{c}π + (1−π)], and one that alerts on nothing, with NEC = \emph{c}π/[\emph{c}π + (1−π)]. The main analysis fixed π at 1\% on every network. Real networks carry far fewer attacks than these labs (Axelsson's example has two intrusions among a million records~\cite{axelsson}), and lab attack shares are unrealistically high~\cite{arp}; using the same π everywhere means that differences in cost come from changes in the scores, not from the datasets' artificial attack shares. As an exploratory check, π was also set to 0.1\%, 5\% and 20\% (Sec.~V-I). The source's best threshold \emph{t\textsubscript{c}} was found by searching the source validation data, as in~\cite{cha}. Its \textbf{regret} on a target is the extra cost compared with the target's own best threshold, NEC\textsubscript{T}(\emph{t\textsubscript{c}}) − min\textsubscript{\emph{t}} NEC\textsubscript{T}(\emph{t}), answering C1. A detector was counted as useful at a given \emph{c} only if its cost was below that of both trivial rules.
+
+For C2, RF built in costs in three common ways. (A) \textbf{Class weighting}: during training each attack flow counted \emph{c} times as much as a benign one, and the default 0.5 cut-off was kept. (B) \textbf{Theoretical threshold}: the forest's scores were first \textbf{calibrated}, meaning adjusted so that a score of 0.9 really corresponds to about 90\% attacks, using isotonic regression on source validation data~\cite{nicu}. They were then adjusted from the training data's attack share to π~\cite{elkan} and cut at 1/(1+\emph{c}), which is Elkan's cost-optimal threshold for true probabilities when correct decisions cost nothing~\cite{elkan}. (C) \textbf{Tuned threshold}: the data-driven \emph{t\textsubscript{c}} above. Option (A) is common in practice, (B) relies on theory and (C) on the source data, so comparing them shows which kind of knowledge survives a move. IF has no labels to weight and no probabilities to calibrate, so only (C) applied; for C3 its regret was compared with that of RF-(C). Costs were reported on the cost-curve scale~\cite{drummond} for each \emph{c}.
+
+\subsection{Answering the Research Questions}
+
+Table~\ref{t-ans} links each question to the number that answered it and to the reference value it was compared with. Every number was computed for each of the six train-on-A, test-on-B pairs and both models, repeated over five seeds, and given a seed range and a bootstrap interval (Sec. V-H).
+
+\begin{table}[!htbp]
+\centering\tablefont
+\caption{How Each Research Question Was Answered}\label{t-ans}
+\begin{tabularx}{\columnwidth}{@{}>{\raggedright\arraybackslash\hsize=0.360\hsize}X>{\raggedright\arraybackslash\hsize=1.480\hsize}X>{\raggedright\arraybackslash\hsize=0.880\hsize}X>{\raggedright\arraybackslash\hsize=1.280\hsize}X@{}}
+\toprule
+RQ & Measured on B & Compared with & Answer \\
+\midrule
+AB1 & Miss rate at A's budget threshold \emph{t\textsubscript{b}} & Miss rate on A's own test part & Rise in misses, split into ranking loss and threshold drift \\
+AB2 & FPR at \emph{t\textsubscript{b}} divided by \emph{b} & 1 (exactly on budget) & Factor by which the budget was overspent \\
+AB3 & AB1 and AB2 for A→B minus those for B→A & 0 (symmetric) & Which direction hurt more \\
+C1 & Regret of A's cost threshold \emph{t\textsubscript{c}} & 0 (nothing lost by copying) & Extra cost of copying, for \emph{c} = 10, 100, 1,000 \\
+C2 & Regret of RF strategies (A), (B), (C) & Each other & Which way of building in costs travelled best \\
+C3 & Regret of IF-(C) & Regret of RF-(C) & Whether a label-free model transferred cost better \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The answers were read together. If threshold drift accounted for most of the rise in misses, the model still ranked flows well and only the threshold needed re-tuning; for a budget threshold this needs nothing more than benign traffic from the new network, which is easy to collect if it can be trusted to be attack-free. If ranking loss dominated, re-tuning could not help and the model itself had to be retrained. A small rise in misses with a large AB2 factor means the copied threshold kept its recall only by overspending the budget, which is why AB1 was never reported without AB2. For cost, a regret near zero means the training network's threshold can be reused as it is. Comparing strategies (A)--(C) shows whether a threshold from theory or one tuned on data is the more portable, and comparing RF with IF shows whether attack labels from one lab help or hurt on another. Results were reported for all nine train-by-test cells (Fig.~\ref{fig-method}), three of them same-network baselines.
+
+\subsection{Analysis and Limitations}
+
+Every number came with a 95\% interval from the \textbf{bootstrap}: the target test set was resampled with replacement 1,000 times and the measure recomputed each time, which shows how much the result could move by chance. Within each resample the measure was averaged over the five seeds, so the interval shows how much the five-seed mean could move with a different test sample. Differences between RF and IF, and between A→B and B→A, were computed on the same resamples (a paired comparison), and a difference was claimed only when its interval excluded zero. The bootstrap resamples only test flows, however, and retraining with another seed moved cross-network results a median 28 times more than the width of the bootstrap interval; the result tables therefore give the range over the five seeds, and claims rest on effects that are large relative to it. The 0.1\% budget relies on few benign flows near the threshold, so the number of benign validation flows left after cleaning was checked before it was used.
+
+The study has clear limits. All three networks are labs, so the results describe lab-to-lab transfer, which is one of the pitfalls Arp \emph{et al.} warn about~\cite{arp}. NetFlow v2 has no timestamps, so the data could not be split by time. Some label noise remained~\cite{raskov,liu22}. Three networks give only six directions, so patterns found here should be confirmed on more networks.
+
+\subsection{Exploratory Analyses}
+
+Four analyses were added after the main runs to explain the results. They are labelled exploratory, mostly use seed 221 and smaller \emph{diagnostic} models (100 trees, stratified samples), and their numbers were not mixed with the main tables. (i) \textbf{Other models}: nine other classical models (supervised, such as gradient boosting and logistic regression, and benign-only, such as a one-class SVM) were run under the same budget rule, to check whether the failure was specific to RF and IF. (ii) \textbf{Re-tuning}: the budget threshold was re-set on \emph{N} benign flows from the target (five seeds), to see whether local re-tuning restores the budget and detection. (iii) \textbf{Few-shot retraining}: \emph{k} labelled target flows were added to 60,000 source training flows, plainly or up-weighted to 20\% of the training weight; training on two networks pooled and testing on the third was also tried. (iv) \textbf{Attack share}: the cost analysis was repeated with π = 0.1\%, 5\% and 20\% (seeds 221--222).
+
+\section{Results and Discussion}\label{s-res}
+
+\textbf{Summary.} The alert budget did not survive a new network, and neither did a cost threshold for the supervised model. At a 1\% budget, RF missed 11--13\% of attacks at home but 87--100\% in five of six other-network directions; in the sixth it missed 39\%, but only by raising 32 times the alerts allowed. Almost all of RF's extra misses were ranking loss, so re-tuning cannot rescue it (AB1). The budget was overspent in ten of twelve model--direction cells, by up to 32 times (AB2), and how badly depended on the direction of the move (AB3). At $c=100$, RF's copied cost threshold beat both trivial rules in only one direction (C1), and no RF cost strategy transferred best everywhere (C2). IF, weak at home, kept more of its ranking and had low regret at $c=100$ (C3). Exploratory checks agree: re-tuning restores the budget but not detection, while adding labelled traffic from the new network largely restored it in a single-seed run.
+
+CSE, ToN and UNSW stand for NF-CSE-CIC-IDS2018-v2, NF-ToN-IoT-v2 and NF-UNSW-NB15-v2. Numbers are means over five seeds at the 1\% budget unless stated; square brackets give the range over the seeds. Bootstrap intervals were much narrower than the seed spread, so the seed range is the more honest guide.
+
+\textbf{Data after cleaning.} Cleaning removed most rows, almost all of them repeats: CSE kept 46.7\%, ToN 10.1\% and UNSW 9.9\%. Attack shares changed from 12.0\% to 6.0\% (CSE), 64.0\% to 64.5\% (ToN) and 4.0\% to 15.7\% (UNSW). Training parts held 1,000,000, 1,000,000 and 142,146 flows, and the test parts 1,661,062, 120,971 and 39,958 benign flows, enough to measure a 1\% FPR precisely. The 0.1\% budget is less secure for UNSW: its threshold was set by only the 39 highest-scoring of 39,958 benign validation flows (relative standard error about 16\%, against 2--9\% for the other networks at 0.1\%), and even at home RF then missed 77\% of UNSW attacks, so 0.1\% results for UNSW-trained models are rough.
+
+\begin{table*}[!tbp]
+\centering\tablefont
+\caption{AB1 and AB2 at the 1\% budget: miss rate, budget use, ranking loss and threshold drift}\label{tabAB}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X *{2}{rrrr}@{}}
+\toprule
+ & \multicolumn{4}{c}{\textbf{Random Forest}} & \multicolumn{4}{c}{\textbf{Isolation Forest}} \\
+\cmidrule(lr){2-5}\cmidrule(l){6-9}
+\textbf{Cell} & \textbf{Miss} & \textbf{Budget use} & \textbf{Rank.} & \textbf{Drift} & \textbf{Miss} & \textbf{Budget use} & \textbf{Rank.} & \textbf{Drift} \\
+\midrule
+\multicolumn{9}{@{}l}{\textit{Home (same network)}} \\
+CSE & 0.134 {\scriptsize[0.133--0.136]} & 1.00 {\scriptsize[0.98--1.01]} & 0.000 & $-$0.000 & 0.459 {\scriptsize[0.306--0.634]} & 1.01 {\scriptsize[1.00--1.02]} & 0.003 & $-$0.003 \\
+ToN & 0.134 {\scriptsize[0.132--0.137]} & 1.00 {\scriptsize[0.93--1.04]} & 0.000 & $-$0.000 & 0.955 {\scriptsize[0.949--0.960]} & 1.00 {\scriptsize[0.93--1.05]} & $-$0.000 & 0.000 \\
+UNSW & 0.113 {\scriptsize[0.104--0.122]} & 1.02 {\scriptsize[0.95--1.10]} & 0.003 & $-$0.003 & 0.973 {\scriptsize[0.964--0.983]} & 1.01 {\scriptsize[0.95--1.08]} & 0.000 & $-$0.000 \\
+\midrule\multicolumn{9}{@{}l}{\textit{Cross-network (source$\to$target)}} \\
+CSE$\to$ToN & 0.394 {\scriptsize[0.354--0.543]} & \cellcolor{celllo}31.75 {\scriptsize[26.85--33.74]} & 0.780 & $-$0.521 & 0.778 {\scriptsize[0.714--0.876]} & \cellcolor{celllo}7.90 {\scriptsize[7.08--9.43]} & 0.528 & $-$0.209 \\
+CSE$\to$UNSW & 0.867 {\scriptsize[0.808--0.943]} & \cellcolor{celllo}28.64 {\scriptsize[27.75--29.17]} & 0.866 & $-$0.133 & 0.693 {\scriptsize[0.660--0.726]} & \cellcolor{celllo}23.41 {\scriptsize[23.05--23.79]} & 0.539 & $-$0.306 \\
+ToN$\to$CSE & 0.996 {\scriptsize[0.996--0.997]} & \cellcolor{celllo}2.23 {\scriptsize[1.79--2.62]} & 0.864 & $-$0.002 & 0.876 {\scriptsize[0.852--0.915]} & \cellcolor{celllo}4.91 {\scriptsize[4.11--5.72]} & 0.012 & $-$0.091 \\
+ToN$\to$UNSW & 1.000 {\scriptsize[1.000--1.000]} & \cellcolor{cellmid}0.00 {\scriptsize[0.00--0.00]} & 0.848 & 0.018 & 0.626 {\scriptsize[0.543--0.658]} & \cellcolor{celllo}22.81 {\scriptsize[21.17--24.24]} & 0.043 & $-$0.372 \\
+UNSW$\to$CSE & 0.999 {\scriptsize[0.998--1.000]} & 1.55 {\scriptsize[0.93--2.30]} & 0.887 & $-$0.001 & 0.945 {\scriptsize[0.930--0.963]} & \cellcolor{cellmid}0.16 {\scriptsize[0.09--0.23]} & $-$0.367 & 0.338 \\
+UNSW$\to$ToN & 0.999 {\scriptsize[0.996--1.000]} & \cellcolor{celllo}10.99 {\scriptsize[7.86--14.77]} & 0.887 & $-$0.001 & 0.980 {\scriptsize[0.948--0.998]} & 1.74 {\scriptsize[0.81--2.84]} & 0.019 & $-$0.012 \\
+\bottomrule
+\end{tabularx}
+\par\smallskip\parbox{\textwidth}{\footnotesize Mean of five seeds; brackets give the range over the seeds. Budget use is the realised false positive rate divided by the 1\% budget (1 = on budget); red cells overspend more than two times, yellow cells use less than half the budget. Rank.\ = ranking loss and Drift = threshold drift (Sec.~V-E); they add up to the rise in miss rate over the source network's home miss rate. }
+\end{table*}
+
+\subsection{AB1: Misses Under a Copied Budget Threshold}\label{r-ab1}
+
+\textbf{RF.} At home RF missed 11--13\% of attacks. On another network it missed 86.7\% (CSE$\to$UNSW) to 100\% (ToN$\to$UNSW) in five directions; the exception, CSE$\to$ToN at 39.4\% [35.4--54.3\%], came with a large overspend (AB2). Its ranking loss was 0.78--0.89 in every direction (Table~\ref{tabAB}, Fig.~\ref{p1_ranking_vs_drift}): even the oracle threshold would have missed 91--100\% of attacks. Its threshold drift was \emph{negative} in five directions (down to $-0.52$): the copied threshold let through extra alerts and so caught more attacks than the oracle, by up to 52 points in CSE$\to$ToN, the direction that overspent 32 times. Only in ToN$\to$UNSW, where RF raised no alerts, was it slightly positive ($+0.02$). RF's AUC (the chance that a random attack scores above a random benign flow; 0.5 is guessing) fell from 0.945--0.995 at home to 0.59--0.76, and to 0.16 and 0.23 for the UNSW-trained forests: their order was \emph{inverted}.
+
+\textbf{IF.} IF was weak at home, missing 45.9\% (CSE), 95.5\% (ToN) and 97.3\% (UNSW). The CSE-trained IF, the only one with much to lose, missed 23--32 points more on the other networks, and this rise was mostly ranking loss (0.53--0.54). The ToN- and UNSW-trained IFs already missed almost everything, so their rise was small or negative; where it was clearly negative (ToN$\to$UNSW, 62.6\%), the gain came with a 23-fold overspend. The one cell where drift dominated was UNSW$\to$CSE: the copied threshold used only 0.16 of the budget, and re-tuning it would have cut misses by 34 points (from 94.5\% to 60.7\%). Overall, IF's cross-network AUC (0.61--0.90) was clearly higher than RF's in four of six directions, level in ToN$\to$UNSW (0.77 vs 0.76) and lower only in CSE$\to$ToN. At the 0.1\% budget both models did worse: RF missed 53.6\% (CSE$\to$ToN) and 97--100\% elsewhere, IF 97--100\% in every cross-network direction (and 96--100\% at home).
+
+\textbf{Answer to AB1.} Copying the budget threshold raised RF's miss rate from about 12\% to 87--100\% in five of six directions, and the rise was almost entirely ranking loss: by the reading rule of Sec.~V-G, RF needs retraining, not re-tuning. IF's miss rate rose clearly only when it was trained on CSE, again mostly through ranking loss; trained elsewhere, it was already missing most attacks at home, and the only case that re-tuning alone would fix was one under-spending IF threshold.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.82\textwidth]{figures/p1_ranking_vs_drift.png}
+\caption{The rise in misses on each target split into ranking loss (blue) and threshold drift (orange), for RF and IF at the 1\% budget; the marker is the total rise. Negative drift means the copied threshold let through extra alerts. Mean of five seeds.}\label{p1_ranking_vs_drift}
+\end{figure*}
+
+\subsection{AB2: Was the Budget Kept?}\label{r-ab2}
+
+At home both models were on budget (mean 1.00--1.02; single seeds 0.93--1.10). Across networks the budget was overspent on average in ten of twelve cells (Fig.~\ref{p1_ab2_budget_use}); in two of them (RF UNSW$\to$CSE, 1.55, and IF UNSW$\to$ToN, 1.74) some seeds stayed within budget. RF trained on CSE used 31.8 times [26.9--33.7] its budget on ToN and 28.6 times on UNSW: about 317,500 and 286,400 false alerts per million benign flows, instead of the 10,000 allowed. ToN$\to$UNSW used none of its budget: it raised no alerts at all, because the ToN threshold (0.919 for seed 221) lay above every UNSW benign score. IF overspent 23 times on UNSW and 5--8 times between CSE and ToN, and stayed under budget only in UNSW$\to$CSE (0.16). At 0.1\% the overspend grew to 234 times for RF (CSE$\to$UNSW).
+
+\textbf{Answer to AB2.} The budget was not kept: it was overspent by up to 32 times (1\%) and 234 times (0.1\%), and the only RF cell within budget raised no alerts. A low miss rate on another network appeared only with a large overspend.
+
+\begin{figure}[!tbp]
+\centering
+\includegraphics[width=\columnwidth]{figures/p1_ab2_budget_use.png}
+\caption{Budget use (realised FPR divided by the budget) in each cross-network direction, 1\% and 0.1\% budgets, log scale; 1 is exactly on budget. Mean of five seeds.}\label{p1_ab2_budget_use}
+\end{figure}
+
+\subsection{AB3: Does Direction Matter?}\label{r-ab3}
+
+Every pair was asymmetric in budget use, with intervals excluding zero and the same sign in all five seeds, but the pattern differed by model. For RF, the largest gaps had CSE as the source: CSE$\to$ToN used 29.5 more budget units than ToN$\to$CSE, and CSE$\to$UNSW 27.1 more than UNSW$\to$CSE; in the third pair UNSW$\to$ToN overspent 11 times while ToN$\to$UNSW raised no alerts. For IF, the gaps followed the target instead: both moves \emph{into} UNSW overspent about 23 times, so the CSE/UNSW pair differed by 23.2 units and the ToN/UNSW pair by 21.1, against 3.0 for CSE/ToN. Miss rates were asymmetric in four of the six pair--model comparisons (the RF ToN/UNSW gap was 0.001, and the IF CSE/ToN gap had the same sign in only four seeds); wherever one direction missed clearly fewer attacks, it was the one that overspent. One possible reason for RF's pattern (exploratory, seed 221, not tested causally) is that CSE's benign traffic is 86\% UDP, and the CSE-trained RF raised alerts on 80--84\% of the TCP benign flows of ToN and UNSW.
+
+\textbf{Answer to AB3.} The damage was strongly asymmetric. For RF, moving \emph{from} CSE overspent far more than moving to it; for IF, moving \emph{to} UNSW did. Which direction is safe therefore depends on the model as well as the networks, and cannot be read from one direction.
+
+\begin{table*}[!tbp]
+\centering\tablefont
+\caption{C1--C3: normalised expected cost (regret) of copied cost thresholds, $\pi = 1\%$}\label{tabCost}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X r *{4}{l} r@{}}
+\toprule
+\textbf{Direction} & \textbf{$c$} & \textbf{RF-A} & \textbf{RF-B} & \textbf{RF-C} & \textbf{IF-C} & \textbf{Better trivial rule} \\
+\midrule
+CSE$\to$ToN & 10 & 0.098 {\scriptsize(0.006)} & \cellcolor{celllo}0.107 {\scriptsize(0.016)} & \cellcolor{celllo}0.107 {\scriptsize(0.016)} & \cellcolor{celllo}0.169 {\scriptsize(0.077)} & 0.092 \\
+ & 100 & \cellcolor{cellhi}0.473 {\scriptsize(0.012)} & \cellcolor{cellhi}0.348 {\scriptsize(0.036)} & \cellcolor{cellhi}0.348 {\scriptsize(0.036)} & \cellcolor{cellhi}0.377 {\scriptsize(0.046)} & 0.497 \\
+ & 1,000 & \cellcolor{celllo}0.483 {\scriptsize(0.394)} & \cellcolor{celllo}0.112 {\scriptsize(0.023)} & \cellcolor{celllo}0.112 {\scriptsize(0.023)} & 0.090 {\scriptsize(0.001)} & 0.090 \\
+\addlinespace[2pt]
+CSE$\to$UNSW & 10 & 0.094 {\scriptsize(0.003)} & \cellcolor{celllo}0.116 {\scriptsize(0.024)} & \cellcolor{celllo}0.116 {\scriptsize(0.024)} & \cellcolor{celllo}0.281 {\scriptsize(0.190)} & 0.092 \\
+ & 100 & 0.499 {\scriptsize(0.019)} & \cellcolor{celllo}0.606 {\scriptsize(0.283)} & \cellcolor{celllo}0.606 {\scriptsize(0.283)} & \cellcolor{cellhi}0.251 {\scriptsize(0.072)} & 0.497 \\
+ & 1,000 & \cellcolor{celllo}0.517 {\scriptsize(0.427)} & \cellcolor{celllo}0.125 {\scriptsize(0.035)} & \cellcolor{celllo}0.125 {\scriptsize(0.035)} & 0.090 {\scriptsize(0.056)} & 0.090 \\
+\addlinespace[2pt]
+ToN$\to$CSE & 10 & \cellcolor{celllo}0.397 {\scriptsize(0.306)} & \cellcolor{celllo}0.105 {\scriptsize(0.014)} & \cellcolor{celllo}0.105 {\scriptsize(0.014)} & 0.092 {\scriptsize(0.002)} & 0.092 \\
+ & 100 & \cellcolor{celllo}0.618 {\scriptsize(0.141)} & \cellcolor{celllo}0.537 {\scriptsize(0.234)} & \cellcolor{celllo}0.537 {\scriptsize(0.234)} & \cellcolor{cellhi}0.137 {\scriptsize(0.001)} & 0.497 \\
+ & 1,000 & \cellcolor{celllo}0.235 {\scriptsize(0.145)} & \cellcolor{celllo}0.399 {\scriptsize(0.309)} & \cellcolor{celllo}0.398 {\scriptsize(0.308)} & 0.090 {\scriptsize(0.000)} & 0.090 \\
+\addlinespace[2pt]
+ToN$\to$UNSW & 10 & \cellcolor{celllo}0.149 {\scriptsize(0.057)} & 0.092 {\scriptsize(0.000)} & 0.092 {\scriptsize(0.000)} & 0.092 {\scriptsize(0.000)} & 0.092 \\
+ & 100 & \cellcolor{celllo}0.508 {\scriptsize(0.152)} & 0.503 {\scriptsize(0.286)} & 0.503 {\scriptsize(0.286)} & \cellcolor{cellhi}0.208 {\scriptsize(0.029)} & 0.497 \\
+ & 1,000 & \cellcolor{celllo}0.142 {\scriptsize(0.051)} & \cellcolor{celllo}0.421 {\scriptsize(0.331)} & \cellcolor{celllo}0.421 {\scriptsize(0.331)} & 0.090 {\scriptsize(0.057)} & 0.090 \\
+\addlinespace[2pt]
+UNSW$\to$CSE & 10 & \cellcolor{celllo}0.391 {\scriptsize(0.299)} & \cellcolor{celllo}0.115 {\scriptsize(0.023)} & \cellcolor{celllo}0.115 {\scriptsize(0.023)} & 0.092 {\scriptsize(0.034)} & 0.092 \\
+ & 100 & \cellcolor{celllo}0.754 {\scriptsize(0.257)} & \cellcolor{celllo}0.811 {\scriptsize(0.314)} & \cellcolor{celllo}0.811 {\scriptsize(0.314)} & \cellcolor{cellhi}0.143 {\scriptsize(0.023)} & 0.497 \\
+ & 1,000 & \cellcolor{celllo}0.839 {\scriptsize(0.749)} & \cellcolor{celllo}0.684 {\scriptsize(0.594)} & \cellcolor{celllo}0.684 {\scriptsize(0.594)} & \cellcolor{celllo}0.132 {\scriptsize(0.041)} & 0.090 \\
+\addlinespace[2pt]
+UNSW$\to$ToN & 10 & \cellcolor{celllo}0.548 {\scriptsize(0.457)} & \cellcolor{celllo}0.233 {\scriptsize(0.142)} & \cellcolor{celllo}0.234 {\scriptsize(0.142)} & 0.093 {\scriptsize(0.001)} & 0.092 \\
+ & 100 & \cellcolor{celllo}0.718 {\scriptsize(0.222)} & \cellcolor{celllo}0.654 {\scriptsize(0.158)} & \cellcolor{celllo}0.654 {\scriptsize(0.158)} & \cellcolor{cellhi}0.384 {\scriptsize(0.020)} & 0.497 \\
+ & 1,000 & \cellcolor{celllo}0.698 {\scriptsize(0.608)} & \cellcolor{celllo}0.497 {\scriptsize(0.406)} & \cellcolor{celllo}0.496 {\scriptsize(0.406)} & \cellcolor{celllo}0.318 {\scriptsize(0.229)} & 0.090 \\
+\bottomrule
+\end{tabularx}
+\par\smallskip\parbox{\textwidth}{\footnotesize Mean of five seeds. Each cell gives the normalised expected cost (NEC, Sec.~V-F) on the target, with the regret in brackets (NEC minus that of the best threshold for the same scores on the target). The last column is the cost of the cheaper trivial rule: alert on nothing at $c = 10$, alert on everything at $c = 100$ and $1{,}000$. Green: more than 0.01 below the trivial rule; red: more than 0.01 above it. RF-A = class weights and a 0.5 cutoff; RF-B = isotonic calibration and Elkan's threshold; RF-C and IF-C = threshold tuned on source validation data. The regret of RF-A is measured against its own (weighted) model's best threshold.}
+\end{table*}
+
+\subsection{C1: The Cost of Copying a Cost Threshold}\label{r-c1}
+
+With $\pi=1\%$, ``alert on everything'' costs 0.908, 0.497 and 0.09 at $c=10$, 100 and 1,000, and ``alert on nothing'' 0.092, 0.503 and 0.91. At $c=100$ RF-C had a regret of 0.036--0.314 and an NEC of 0.35--0.81 (Table~\ref{tabCost}). It beat both trivial rules only in CSE$\to$ToN; elsewhere it equalled or exceeded the cost of doing nothing. At $c=10$ and 1,000 it never clearly beat the better trivial rule. IF-C at $c=100$ had a regret of 0.001--0.072 and beat both trivial rules in all six directions and all seeds; at $c=10$ and 1,000, however, its threshold collapsed to a trivial rule (NEC $\approx$ 0.09) in 8 of 12 cells, so its low cost there reflects no detection.
+
+The conclusion held when π was set to 0.1\%, 5\% or 20\% (exploratory, seeds 221--222): RF-C beat the better trivial rule in at most 2 of 12 direction--seed cases at any prior and cost ratio.
+
+\textbf{Answer to C1.} Copying the cost threshold was costly for RF (regret up to 0.31 at $c=100$, where doing nothing costs about 0.5): it left RF no better than a trivial rule in five of six directions at $c=100$ and in all six at $c=10$ and 1,000. IF's copied threshold lost little (regret at most 0.072 at $c=100$), but at $c=10$ and 1,000 mostly because it stopped detecting.
+
+\subsection{C2: Which RF Cost Strategy Transfers Best?}\label{r-c2}
+
+(B) and (C) chose almost the same thresholds (their costs differ by less than 0.001): isotonic calibration fitted on the same validation data, followed by the cost-optimal cut-off, selects nearly the cost-minimising cut on that data, which is what (C) does directly. In cost (NEC), (C) was cheaper than (A) in 12 of the 18 direction--cost cells and dearer in 6 (all bootstrap intervals excluded zero, but the seed spread was up to 0.26); in regret the split was 9 to 9. (A) had low regret in the CSE directions at $c=100$ (0.012--0.019) but a high cost (NEC 0.47--0.75 across directions). Low regret here only means that the fixed 0.5 cut-off happened to sit near the best cut for the weighted forest's scores on the target; it does not mean those scores were useful, which is why regret is read beside cost.
+
+\textbf{Answer to C2.} No strategy transferred best everywhere. The data-tuned threshold (C) cost less than class weighting in two thirds of cells (but had lower regret in only half), theory (B) did no better than (C), and none made RF better than a trivial rule outside CSE$\to$ToN at $c=100$.
+
+\subsection{C3: Does the Label-Free Model Transfer Cost Better?}\label{r-c3}
+
+In normalised cost, IF-C minus RF-C was negative, favouring IF, in 14 of 18 cells with intervals excluding zero. At $c=100$ IF was cheaper by 0.27--0.67 in five directions; only in CSE$\to$ToN, where RF kept some ranking, was RF cheaper ($+0.029$). The seed spread is wider than the intervals (seed sd up to 0.26).
+
+\textbf{Answer to C3.} Yes, with a caveat. IF had lower regret and cost than RF in most cells and was the only model to beat both trivial rules in every direction at $c=100$; at the extreme cost ratios its advantage came mostly from falling back on a trivial rule, which is no detection at all.
+
+\subsection{Exploratory Analyses}\label{r-expl}
+
+These analyses were added after the main design to explain it; some use one seed (221) or smaller \emph{diagnostic} models (100 trees, stratified samples), and their numbers should not be mixed with the main tables.
+
+\textbf{Is it just RF?} Nine other classical models were run under the same rule. Table~\ref{tabZoo} shows the most telling: a strong supervised alternative (histogram gradient boosting), a weak one (logistic regression) and a benign-only one (one-class SVM~\cite{scholkopf}). Gradient boosting matched RF at home and failed the same way across networks; the one-class SVM missed fewer attacks across networks only by overspending 23 times. With the threshold re-tuned on the target, every model missed at least 90\% of attacks. This fits the reasons for the model choice (Sec.~IV-D): tree ensembles were the strongest detectors at home, as a benchmark on other tabular data would lead one to expect~\cite{grinsz}, and no benign-only model was clearly better than IF, in line with ADBench~\cite{adbench}.
+
+\begin{table}[!tbp]
+\centering\tablefont
+\caption{Exploratory: selected models at the 1\% budget (diagnostic settings, seed 221; cross = mean of six directions)}\label{tabZoo}
+\begin{tabularx}{\columnwidth}{@{}l *{4}{>{\raggedleft\arraybackslash}X}@{}}
+\toprule
+\textbf{Model} & \textbf{Home miss} & \textbf{Cross miss} & \textbf{Cross AUC} & \textbf{Budget use} \\
+\midrule
+RF & 0.13 & 0.89 & 0.50 & 5.2 \\
+Gradient boosting & 0.14 & 0.92 & 0.28 & 9.5 \\
+Logistic regression & 0.47 & 0.81 & 0.51 & 8.7 \\
+\midrule
+IF & 0.80 & 0.82 & 0.76 & 6.1 \\
+One-class SVM & 0.70 & 0.54 & 0.66 & 23.2 \\
+\bottomrule
+\end{tabularx}
+\par\smallskip\parbox{\columnwidth}{\scriptsize Budget use: median over the six directions. RF here has 100 trees, not 300.}
+\end{table}
+
+\textbf{Re-tuning and few-shot retraining.} Re-setting the threshold on $N$ benign target flows (five seeds) brought budget use from 10--13 times down to 1.1 at $N=1{,}000$, but the miss rate rose to the oracle level (RF 0.876 to 0.983), because the misses saved by overspending are given back. Adding $k$ labelled target flows to 60,000 source training flows (diagnostic RF, seed 221) lowered the cross-network miss rate from 0.974 to 0.617 at $k=300$ and 0.26 at $k=3{,}000$ (Fig.~\ref{p4_fewshot_retraining}). Training on the two other networks pooled did not help a third (miss 0.95--1.00).
+
+\begin{figure}[!tbp]
+\centering
+\includegraphics[width=\columnwidth]{figures/p4_fewshot_retraining.png}
+\caption{Exploratory. RF miss rate on the target at the 1\% budget (threshold set on 2,000 target benign flows) against the number $k$ of labelled target flows added to training, plain and up-weighted to 20\% of the training weight. Seed 221.}\label{p4_fewshot_retraining}
+\end{figure}
+
+\subsection{Discussion}\label{r-disc}
+
+\textbf{Retrain or re-tune?} For RF the rise in misses was ranking loss, so by the reading rule of Sec.~V-G re-tuning cannot help, and the exploratory runs agree: about 1,000 benign target flows bring budget use back to about 1.1, but at that budget the forest misses about 98\% of attacks. Labelled target data did help: in a single-seed run, a few hundred to a few thousand labelled target flows cut the miss rate from 97\% to 62\% and 26\%. A likely cause is dataset shift~\cite{quinonero} (an interpretation, not tested directly here): benign traffic and same-named attacks look different in each lab, and a forest can learn patterns that hold in one lab only~\cite{layeghy,arp}. Because a budget threshold sits in the far tail of the benign scores, even a modest shift moves the FPR by a large factor.
+
+\textbf{RF against IF.} IF lost less partly because it had less to lose, but its ranking also held up better: in the diagnostic runs its AUC fell only from 0.81 at home to 0.76 across networks, while RF's fell from 0.98 to 0.50. This suggests that a model of normal traffic alone travels better than a boundary learned from one lab's attacks, but IF was too weak at the far tail to be useful under a tight budget even at home. A low regret can also come from collapsing to a trivial rule, so regret should be read beside the trivial rules. The classical-ML lesson is that a supervised model's strength at home says little about a new network, and that a threshold must be judged together with the ranking it cuts.
+
+\textbf{Limitations.} The three networks are laboratory datasets, so part of the shift may come from how each lab generated traffic. Ranking loss also mixes two causes that this design cannot separate: the model ranking worse, and the target's attacks being harder kinds to see. The random split may make home results optimistic. The cost analysis assumes one attack share (1\%), the 0.1\% UNSW threshold is set by only 39 benign flows, the bootstrap intervals understate seed variation, and the exploratory analyses mostly use one seed.
+
+\section{Conclusion}\label{s-concl}
+
+An alarm threshold set on one network did not keep its purpose on another, for either kind of threshold. For the alert budget (AB1--AB3), a 1\% budget copied to a new network was overspent by up to 32 times or produced no alerts, and Random Forest, which caught 87--89\% of attacks at home, caught 0--13\% in five of six directions. Almost all of that rise in misses was ranking loss, so re-tuning on local benign traffic restores the alert volume but not the detections: the model has to be retrained. How badly a move went depended on its direction, differently for the two models. For cost (C1--C3), copied cost thresholds left Random Forest no better than a trivial rule in five of six directions at a miss cost of 100, and no way of building in costs changed this. Isolation Forest had lower regret but was weak at home and, at extreme cost ratios, mostly stopped detecting. In practice, a detector trained on a public dataset should have its threshold re-set on local benign traffic and, as the exploratory runs suggest, be retrained with labelled local flows before it is trusted. These conclusions rest on three lab datasets and six directions.
+
+
+\renewcommand{\refname}{References}
+\begingroup\footnotesize
+\begin{thebibliography}{99}\setlength{\itemsep}{1pt}
+\bibitem{ho} G. Ho, A. Sharma, M. Javed, V. Paxson, and D. Wagner, ``Detecting credential spearphishing attacks in enterprise settings,'' in \emph{Proc. 26th USENIX Security Symp.}, 2017, pp. 469--485.
+\bibitem{layeghy} S. Layeghy and M. Portmann, ``Explainable cross-domain evaluation of ML-based network intrusion detection systems,'' \emph{Computers \& Electrical Engineering}, vol. 108, Art. no. 108692, 2023, doi: 10.1016/j.compeleceng.2023.108692.
+\bibitem{cantone} M. Cantone, C. Marrocco, and A. Bria, ``Machine learning in network intrusion detection: A cross-dataset generalization study,'' \emph{IEEE Access}, vol. 12, pp. 144489--144508, 2024, doi: 10.1109/ACCESS.2024.3472907.
+\bibitem{mink} J. Mink, H. Benkraouda, L. Yang, A. Ciptadi, A. Ahmadzadeh, D. Votipka, and G. Wang, ``Everybody's got ML, tell me what else you have: Practitioners' perception of ML-based security tools and explanations,'' in \emph{Proc. IEEE Symp. Security and Privacy (SP)}, 2023.
+\bibitem{oprea} A. Oprea, Z. Li, T.-F. Yen, S. H. Chin, and S. Alrwais, ``Detection of early-stage enterprise infection by mining large-scale log data,'' in \emph{Proc. 45th IEEE/IFIP Int. Conf. Dependable Syst. Netw. (DSN)}, 2015, doi: 10.1109/DSN.2015.14.
+\bibitem{vanede} T. van Ede \emph{et al.}, ``DeepCASE: Semi-supervised contextual analysis of security events,'' in \emph{Proc. IEEE Symp. Security and Privacy (SP)}, 2022, pp. 522--539.
+\bibitem{axelsson} S. Axelsson, ``The base-rate fallacy and the difficulty of intrusion detection,'' \emph{ACM Trans. Inf. Syst. Secur.}, vol. 3, no. 3, pp. 186--205, 2000, doi: 10.1145/357830.357849.
+\bibitem{elkan} C. Elkan, ``The foundations of cost-sensitive learning,'' in \emph{Proc. 17th Int. Joint Conf. Artif. Intell. (IJCAI)}, 2001, pp. 973--978.
+\bibitem{sarhan} M. Sarhan, S. Layeghy, and M. Portmann, ``Towards a standard feature set for network intrusion detection system datasets,'' \emph{Mobile Netw. Appl.}, vol. 27, no. 1, pp. 357--370, 2022, doi: 10.1007/s11036-021-01843-0.
+\bibitem{arp} D. Arp \emph{et al.}, ``Dos and don'ts of machine learning in computer security,'' in \emph{Proc. 31st USENIX Security Symp.}, 2022.
+\bibitem{raskov} A. Raskovalov, N. Gabdullin, and V. Dolmatov, ``Investigation and rectification of NIDS datasets and standardized feature set derivation for network attack detection with graph neural networks,'' arXiv:2212.13994, 2022 (preprint).
+\bibitem{liu22} L. Liu, G. Engelen, T. Lynar, D. Essam, and W. Joosen, ``Error prevalence in NIDS datasets: A case study on CIC-IDS-2017 and CSE-CIC-IDS-2018,'' in \emph{Proc. IEEE Conf. Commun. Netw. Secur. (CNS)}, 2022, pp. 254--263, doi: 10.1109/CNS56114.2022.9947235.
+\bibitem{sperotto} A. Sperotto, G. Schaffrath, R. Sadre, C. Morariu, A. Pras, and B. Stiller, ``An overview of IP flow-based intrusion detection,'' \emph{IEEE Commun. Surveys Tuts.}, vol. 12, no. 3, pp. 343--356, 2010, doi: 10.1109/SURV.2010.032210.00054.
+\bibitem{mirsky} Y. Mirsky, T. Doitshman, Y. Elovici, and A. Shabtai, ``Kitsune: An ensemble of autoencoders for online network intrusion detection,'' in \emph{Proc. Netw. Distrib. Syst. Security Symp. (NDSS)}, 2018.
+\bibitem{javed} M. Javed and V. Paxson, ``Detecting stealthy, distributed SSH brute-forcing,'' in \emph{Proc. ACM Conf. Comput. Commun. Security (CCS)}, 2013, doi: 10.1145/2508859.2516719.
+\bibitem{sarhan23} M. Sarhan, S. Layeghy, M. Gallagher, and M. Portmann, ``From zero-shot machine learning to zero-day attack detection,'' \emph{Int. J. Inf. Secur.}, 2023, doi: 10.1007/s10207-023-00676-0.
+\bibitem{bilge} L. Bilge, D. Balzarotti, W. Robertson, E. Kirda, and C. Kruegel, ``Disclosure: Detecting botnet command and control servers through large-scale NetFlow analysis,'' in \emph{Proc. Annu. Comput. Security Appl. Conf. (ACSAC)}, 2012.
+\bibitem{meidan} Y. Meidan \emph{et al.}, ``N-BaIoT: Network-based detection of IoT botnet attacks using deep autoencoders,'' \emph{IEEE Pervasive Comput.}, vol. 17, no. 3, pp. 12--22, 2018, arXiv:1805.03409.
+\bibitem{cha} J. Cha, J. Jang, D. Shin, and D. Shin, ``Cost-sensitive threshold optimization for network intrusion detection: A per-class approach with XGBoost,'' \emph{Electronics}, vol. 15, no. 7, Art. no. 1542, 2026, doi: 10.3390/electronics15071542.
+\bibitem{grinsz} L. Grinsztajn, E. Oyallon, and G. Varoquaux, ``Why do tree-based models still outperform deep learning on typical tabular data?'' in \emph{Proc. NeurIPS Datasets and Benchmarks Track}, 2022.
+\bibitem{adbench} S. Han, X. Hu, H. Huang, M. Jiang, and Y. Zhao, ``ADBench: Anomaly detection benchmark,'' in \emph{Proc. NeurIPS Datasets and Benchmarks Track}, 2022, pp. 32142--32159.
+\bibitem{breiman} L. Breiman, ``Random forests,'' \emph{Mach. Learn.}, vol. 45, no. 1, pp. 5--32, 2001, doi: 10.1023/A:1010933404324.
+\bibitem{liuif} F. T. Liu, K. M. Ting, and Z.-H. Zhou, ``Isolation forest,'' in \emph{Proc. 8th IEEE Int. Conf. Data Mining (ICDM)}, 2008, pp. 413--422, doi: 10.1109/ICDM.2008.17.
+\bibitem{nicu} A. Niculescu-Mizil and R. Caruana, ``Predicting good probabilities with supervised learning,'' in \emph{Proc. 22nd Int. Conf. Mach. Learn. (ICML)}, 2005, pp. 625--632, doi: 10.1145/1102351.1102430.
+\bibitem{moustafa} N. Moustafa and J. Slay, ``UNSW-NB15: A comprehensive data set for network intrusion detection systems,'' in \emph{Proc. Mil. Commun. Inf. Syst. Conf. (MilCIS)}, 2015, pp. 1--6, doi: 10.1109/MilCIS.2015.7348942.
+\bibitem{drummond} C. Drummond and R. C. Holte, ``Cost curves: An improved method for visualizing classifier performance,'' \emph{Mach. Learn.}, vol. 65, no. 1, pp. 95--130, 2006, doi: 10.1007/s10994-006-8199-5.
+\bibitem{scholkopf} B. Schölkopf, J. C. Platt, J. Shawe-Taylor, A. J. Smola, and R. C. Williamson, ``Estimating the support of a high-dimensional distribution,'' \emph{Neural Comput.}, vol. 13, no. 7, pp. 1443--1471, 2001, doi: 10.1162/089976601750264965.
+\bibitem{quinonero} J. Quiñonero-Candela, M. Sugiyama, A. Schwaighofer, and N. D. Lawrence, Eds., \emph{Dataset Shift in Machine Learning}. Cambridge, MA, USA: MIT Press, 2009.
+\end{thebibliography}
+\noindent \emph{Source check.} Ho \emph{et al.}, Cha \emph{et al.} and Javed and Paxson were checked against the full texts. Ho \emph{et al.}: the best classical baseline (KDE) found 4 of 19 campaigns at the same budget, so ``at most 4 of the 19'' holds. Layeghy and Portmann: figures taken from the authors' arXiv v1, which may differ in detail from the journal version. All other figures were checked against the source or a bibliographic database.
+\endgroup
+
+\clearpage
+\section*{Appendix: AI Use Declaration}\addcontentsline{toc}{section}{Appendix: AI Use Declaration}
+\noindent\textbf{AI 221 Classical Machine Learning \textperiodcentered{} Mini-project \textperiodcentered{} December 2026}
+
+\medskip
+\noindent I declare that I used Claude AI (Anthropic) extensively in researching for and producing this paper and the experiments behind it. I worked with Claude through a Claude \emph{project}, which has two layers of conversation: the main chat with an AI orchestrator, and separate \emph{threads}, which the orchestrator creates to do one task each with fresh context.
+
+\medskip
+\noindent\textbf{Tasks in which Claude helped}
+\begin{itemize}\setlength{\itemsep}{1pt}
+\item \textbf{Literature research and citation checks:} finding and summarising related studies, checking the cited claims against the sources, and building the citation map.
+\item \textbf{Data cleaning and exploratory analysis:} code for cleaning the three NetFlow v2 datasets and for the exploratory analysis report.
+\item \textbf{Experiment pipeline and notebook:} code for the splits, Random Forest and Isolation Forest training, alert-budget and cost analyses, bootstrap intervals, and the exploratory follow-up analyses.
+\item \textbf{Figures:} scripts that generate the paper's figures.
+\item \textbf{Drafting and revising the paper:} drafting text and revising after review passes.
+\item \textbf{LaTeX conversion:} converting the paper to this LaTeX version and fixing its formatting.
+\end{itemize}
+
+\medskip
+\noindent\textbf{Verification.} I verified the facts, figures, and reasoning reported in this paper myself.
+
+\end{document}

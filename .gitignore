@@ -1,0 +1,18 @@
+# datasets (download separately)
+data/
+data_clean/
+data_parquet/
+*.parquet
+*.csv.gz
+NF-*/
+# LaTeX build files
+*.aux
+*.log
+*.out
+*.synctex.gz
+# Python / Jupyter
+__pycache__/
+.ipynb_checkpoints/
+.venv/
+.env
+figure_scripts/out/
